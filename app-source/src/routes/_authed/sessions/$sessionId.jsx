@@ -1892,6 +1892,8 @@ function SessionDetailPage() {
           }} className="mt-3 w-full rounded-full border border-primary py-3 text-[12px] font-bold text-primary">Download Summary (CSV)</button>
         </section>
       )}
+        </div>
+      </section>
 
       {completed ? <PriceComparisonPanel items={items.filter(item=>Number(item.remaining_quantity ?? item.planned_quantity) <= 0)} paidTotalPaise={session.confirmed_actual_total_paise || session.actual_total_paise} /> : null}
       
