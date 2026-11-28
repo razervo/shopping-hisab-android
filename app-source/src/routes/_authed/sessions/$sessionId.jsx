@@ -532,7 +532,9 @@ function SessionDetailPage() {
   };
 
   const updateUploadedBillRow = (index, key, value) => setUploadedBillRows((current) =>
-    current.map((row, i) => i === index ? { ...row, [key]: value, ...(key === "product_name" ? { shopping_item_id: matchPlannedShoppingItem(value, session?.items || []) } : {}) }));
+    current.map((row, i) => i === index
+      ? { ...row, [key]: value, ...(key === "product_name" ? { shopping_item_id: matchPlannedShoppingItem(value, session?.items || []) } : {}) }
+      : row));
 
   useEffect(() => {
     if (uploadedBillTotalSource !== "items") return;
