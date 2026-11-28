@@ -1907,5 +1907,6 @@ function SessionDetailPage() {
       ) : null}
     </div>
       </section>
+    </div>
   );
 }
