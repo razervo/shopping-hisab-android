@@ -26,6 +26,29 @@ const dateLabel = (value) => {
   return new Date(year, month - 1, day).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 };
 
+const normalizeEstimatePriceSource = (source) => {
+  const value = String(source || "").trim().toLowerCase();
+  return value === "remembered" ? "previous_purchase" : ["previous_purchase", "market_data", "manual", "ai_estimate"].includes(value) ? value : "manual";
+};
+
+const normalizeGroceryMatchName = (name) => {
+  const normalized = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  const aliases = new Map([["m oil", "mustard oil"], ["m o i l", "mustard oil"], ["mustard oil", "mustard oil"], ["rai oil", "mustard oil"], ["sarson oil", "mustard oil"], ["yellow mustard oil", "mustard oil"]]);
+  return aliases.get(normalized) || normalized;
+};
+
+const matchPlannedShoppingItem = (name, items = []) => {
+  const target = normalizeGroceryMatchName(name);
+  if (!target) return "";
+  const exact = items.find((item) => normalizeGroceryMatchName(item.product_name) === target);
+  if (exact) return exact.id;
+  const aliases = items.filter((item) => {
+    const candidate = normalizeGroceryMatchName(item.product_name);
+    return candidate && (candidate.includes(target) || target.includes(candidate));
+  });
+  return aliases.length === 1 ? aliases[0].id : "";
+};
+
 const blankRow = () => ({ name: "", quantity: "1", unit: "pcs", brand: "", pack_size: "" });
 
 async function api(path, options = {}) {
@@ -330,7 +353,7 @@ function SessionDetailPage() {
         unit: item.unit || "pcs",
         estimated_unit_price_paise: unitPrice,
         estimated_line_total_paise: lineTotalPaise,
-        price_source: estimateSources[item.id] || "manual",
+        price_source: normalizeEstimatePriceSource(estimateSources[item.id]),
       });
     }
     setEstimateSaving(true);
@@ -482,7 +505,7 @@ function SessionDetailPage() {
       quantity: String(item?.qty ?? 1),
       unit: String(item?.unit || "pcs"),
       amount: (() => { const parsed = parseReceiptMoney(item?.amount); return parsed !== null && parsed > 0 ? parsed.toFixed(2) : ""; })(),
-      shopping_item_id: "",
+      shopping_item_id: matchPlannedShoppingItem(item?.name, session?.items || []),
       original: item,
     }));
     const totals = draft?.totals && typeof draft.totals === "object" ? draft.totals : {};
@@ -509,7 +532,7 @@ function SessionDetailPage() {
   };
 
   const updateUploadedBillRow = (index, key, value) => setUploadedBillRows((current) =>
-    current.map((row, i) => i === index ? { ...row, [key]: value } : row));
+    current.map((row, i) => i === index ? { ...row, [key]: value, ...(key === "product_name" ? { shopping_item_id: matchPlannedShoppingItem(value, session?.items || []) } : {}) }));
 
   useEffect(() => {
     if (uploadedBillTotalSource !== "items") return;
@@ -618,7 +641,7 @@ function SessionDetailPage() {
 
   const updateBillLine = (billId, key, value) => setBillLineForms((current) => ({
     ...current,
-    [billId]: { product_name: "", quantity: "1", unit: "pcs", amount: "", shopping_item_id: "", ...(current[billId] || {}), [key]: value },
+    [billId]: { product_name: "", quantity: "1", unit: "pcs", amount: "", shopping_item_id: "", ...(current[billId] || {}), [key]: value, ...(key === "product_name" ? { shopping_item_id: matchPlannedShoppingItem(value, session?.items || []) } : {}) },
   }));
 
   const saveBillLine = async (event, billId) => {
@@ -1448,7 +1471,7 @@ function SessionDetailPage() {
 {activeStep === 3 ? (
 <section id="trip-step-2" className="mt-4 overflow-hidden rounded-[24px] border border-[#3B0A0A] bg-white">
         <div className="cursor-pointer px-4 py-4">
-          <span className="block text-[14px] font-extrabold">2. Estimate your cost</span>
+          <span className="block text-[14px] font-extrabold">3. AI Estimate</span>
           <span className="mt-1 block text-[11.5px] text-muted-foreground">Get an idea of the total before you shop{latestEstimate ? " · Estimate saved" : ""}</span>
         </div>
         <div className="space-y-3 px-3 pb-4">
@@ -1554,7 +1577,7 @@ function SessionDetailPage() {
           ))}
           {fallbackItems.length ? <div className="rounded-[18px] border border-dashed border-border bg-white px-4 py-3">
             <p className="text-[13px] font-bold">All items</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">Items whose source-line association is unavailable are kept here.</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">All items added to this trip</p>
             <div className="mt-2 flex flex-wrap gap-1.5">{fallbackItems.map((item) => <span key={item.id} className="rounded-full bg-secondary px-2.5 py-1 text-[10.5px]">{item.product_name}</span>)}</div>
           </div> : null}
         </div> : <p className="rounded-[18px] bg-secondary/40 px-4 py-4 text-[12px] text-muted-foreground">Your saved lists will appear here.</p>}
@@ -1865,20 +1888,7 @@ function SessionDetailPage() {
       )}
 
       {completed ? <PriceComparisonPanel items={items.filter(item=>Number(item.remaining_quantity ?? item.planned_quantity) <= 0)} paidTotalPaise={session.confirmed_actual_total_paise || session.actual_total_paise} /> : null}
-      <section className="mt-6">
-        <h2 className="mb-3 px-1 text-[15px] font-extrabold">Saved estimates</h2>
-        {(session.estimates || []).length ? (
-          <div className="space-y-2">{session.estimates.map((estimate) => (
-            <div key={estimate.id} className="flex items-center justify-between rounded-[18px] border border-border bg-white px-4 py-3">
-              <div><p className="text-[13px] font-bold">Estimate v{estimate.version_number}</p><p className="mt-1 text-[11px] text-muted-foreground">{new Date(estimate.created_at).toLocaleString("en-IN")}</p></div>
-              <p className="text-[13px] font-extrabold tabular-nums">{inr(estimate.estimated_total_paise)}</p>
-            </div>
-          ))}</div>
-        ) : <p className="rounded-[18px] bg-secondary/40 px-4 py-4 text-[12px] text-muted-foreground">Create an estimate above. Each saved version is retained; newer estimates do not overwrite older ones.</p>}
-      </section>
-        </div>
-      </section>
-) : null}
+      
       {pendingConfirmDialog}
       <StyledConfirmModal open={deleteTripDialogOpen} title="Delete this shopping trip?" description="This will delete the trip and all saved trip data (lists, items, estimates, bills and history). Uploaded files are retained and not physically deleted. This cannot be undone." confirmLabel="Delete trip" destructive onCancel={() => setDeleteTripDialogOpen(false)} onConfirm={confirmDeleteTrip} />
       <StyledConfirmModal open={Boolean(pendingTotalDifference)} title="Confirm final expense difference" description={pendingTotalDifference ? `Your confirmed total is ₹${pendingTotalDifference.rupees.toFixed(2)}, but bills calculate to ₹${pendingTotalDifference.calculatedRupees.toFixed(2)} (₹${Math.abs(pendingTotalDifference.difference).toFixed(2)} ${pendingTotalDifference.difference > 0 ? "higher" : "lower"}). Save this difference in the final confirmation?` : ""} confirmLabel="Confirm total" onCancel={() => setPendingTotalDifference(null)} onConfirm={() => finishSession(pendingTotalDifference?.rupees)} />

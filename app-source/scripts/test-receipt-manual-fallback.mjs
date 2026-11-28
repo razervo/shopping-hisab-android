@@ -55,4 +55,6 @@ assert.match(save, /if \(lines\.length\) \{/, "bill line endpoint is skipped whe
 assert.match(save, /Receipt and total saved\. You can add item details later\./, "receipt-only save has a clear confirmation message");
 assert.match(tripPage, /We couldn't read the item rows\./, "manual fallback is explained in the receipt review UI");
 
-console.log("PASS: receipt OCR total recovery works with or without detected item rows; shopping-list OCR remains strict.");
+assert.match(tripPage, /matchPlannedShoppingItem\(item\?\.name, session\?\.items \|\| \[\]\)/, "receipt items are matched to planned items by normalized names");
+assert.match(tripPage, /All items added to this trip/, "the source-line association explanation uses plain language");
+\nconsole.log("PASS: receipt OCR total recovery works with or without detected item rows; shopping-list OCR remains strict.");
