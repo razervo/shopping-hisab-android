@@ -1591,7 +1591,7 @@ function SessionDetailPage() {
       </section>
 ) : null}
 
-      {activeStep === 4 ? (
+      {activeStep === 3 ? (
 <section id="trip-step-3" className="mt-4 overflow-hidden rounded-[24px] border border-[#3B0A0A] bg-white">
         <div className="cursor-pointer px-4 py-4">
           <span className="block text-[14px] font-extrabold">3. While you're shopping</span>
