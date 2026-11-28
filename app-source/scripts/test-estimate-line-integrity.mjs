@@ -33,4 +33,5 @@ assert.match(ui, /estimated_line_total_paise: lineTotalPaise/, "the UI sends the
 
 assert.match(ui, /normalizeEstimatePriceSource\(estimateSources\[item\.id\]\)/, "remembered prices are normalized to an accepted source");
 assert.match(ui, /value === "remembered" \? "previous_purchase"/, "remembered estimate source is persisted as previous purchase");
-\nconsole.log("PASS: estimate totals use safe server-side paise arithmetic and reject client/server mismatches.");
+
+console.log("PASS: estimate totals use safe server-side paise arithmetic and reject client/server mismatches.");

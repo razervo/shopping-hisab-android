@@ -57,4 +57,5 @@ assert.match(tripPage, /We couldn't read the item rows\./, "manual fallback is e
 
 assert.match(tripPage, /matchPlannedShoppingItem\(item\?\.name, session\?\.items \|\| \[\]\)/, "receipt items are matched to planned items by normalized names");
 assert.match(tripPage, /All items added to this trip/, "the source-line association explanation uses plain language");
-\nconsole.log("PASS: receipt OCR total recovery works with or without detected item rows; shopping-list OCR remains strict.");
+
+console.log("PASS: receipt OCR total recovery works with or without detected item rows; shopping-list OCR remains strict.");

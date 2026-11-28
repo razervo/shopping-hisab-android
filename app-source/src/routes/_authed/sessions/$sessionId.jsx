@@ -531,10 +531,14 @@ function SessionDetailPage() {
     setUploadedBillRows(rows);
   };
 
-  const updateUploadedBillRow = (index, key, value) => setUploadedBillRows((current) =>
-    current.map((row, i) => i === index
-      ? { ...row, [key]: value, ...(key === "product_name" ? { shopping_item_id: matchPlannedShoppingItem(value, session?.items || []) } : {}) }
-      : row));
+  const updateUploadedBillRow = (index, key, value) => {
+    setUploadedBillRows((current) => current.map((row, i) => {
+      if (i !== index) return row;
+      const updated = { ...row, [key]: value };
+      if (key === "product_name") updated.shopping_item_id = matchPlannedShoppingItem(value, session?.items || []);
+      return updated;
+    }));
+  };
 
   useEffect(() => {
     if (uploadedBillTotalSource !== "items") return;
