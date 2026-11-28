@@ -2,6 +2,7 @@
 // Vite's legacy build() API only builds one environment; createBuilder().buildApp()
 // is required for the full TanStack Start application build.
 import { readFile, writeFile } from "node:fs/promises";
+import process from "node:process";
 import { URL } from "node:url";
 
 // Generate the file-based route tree explicitly before Vite starts resolving
