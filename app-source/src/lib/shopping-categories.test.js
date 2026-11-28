@@ -43,11 +43,11 @@ test("smart list search and filters exclude cancelled items from active views", 
 
 
 test("voice transcript splits spoken shopping lists without discarding item phrases", () => {
-  assert.deepEqual(parseVoiceShoppingItems("Add milk, eggs and 2 kg rice"), ["milk", "eggs", "2 kg rice"]);
-  assert.deepEqual(parseVoiceShoppingItems("tomatoes; bread"), ["tomatoes", "bread"]);
-  assert.deepEqual(parseVoiceShoppingItems("Rice 5 kg, mustard oil 1 litre, potato 2 kg, milk 3 packets, onion 2 kg"), ["Rice 5 kg", "mustard oil 1 litre", "potato 2 kg", "milk 3 packets", "onion 2 kg"]);
-  assert.deepEqual(parseVoiceShoppingItems("I need rice 5 kg and milk 2 L then eggs 12 pcs"), ["rice 5 kg", "milk 2 L", "eggs 12 pcs"]);
-  assert.deepEqual(parseVoiceShoppingItems(""), []);
+  assert.deepEqual(parseVoiceShoppingItems("Add milk, eggs and 2 kg rice"), [{ name: "milk", quantity: 1, unit: "pcs" }, { name: "eggs", quantity: 1, unit: "pcs" }, { name: "rice", quantity: 2, unit: "kg" }]);
+  assert.deepEqual(parseVoiceShoppingItems("tomatoes; bread"), [{ name: "tomatoes", quantity: 1, unit: "pcs" }, { name: "bread", quantity: 1, unit: "pcs" }]);
+  assert.deepEqual(parseVoiceShoppingItems("Rice 5 kg, mustard oil 1 litre, potato 2 kg, milk 3 packets, onion 2 kg"), [{ name: "Rice", quantity: 5, unit: "kg" }, { name: "mustard oil", quantity: 1, unit: "L" }, { name: "potato", quantity: 2, unit: "kg" }, { name: "milk", quantity: 3, unit: "pkt" }, { name: "onion", quantity: 2, unit: "kg" }]);
+  assert.deepEqual(parseVoiceShoppingItems("I need rice 5 kg and milk 2 L then eggs 12 pcs"), [{ name: "rice", quantity: 5, unit: "kg" }, { name: "milk", quantity: 2, unit: "L" }, { name: "eggs", quantity: 12, unit: "pcs" }]);
+  assert.deepEqual(parseVoiceShoppingItems("Amul milk 1L"), [{ name: "Amul milk", quantity: 1, unit: "L" }]);\n  assert.deepEqual(parseVoiceShoppingItems(""), []);
 });
 
 test("detects duplicates against the trip and within a pasted/manual batch", () => {
@@ -72,6 +72,6 @@ test("manual item order is stable and puts newly added items at the end", () => 
 
 
 test("voice parser preserves multi-item quantity segments for Hinglish transcripts", () => {
-  assert.deepEqual(parseVoiceShoppingItems("rice 1 kg dal 2 kg"), ["rice", "dal"]);
-  assert.deepEqual(parseVoiceShoppingItems("aloo 3 kg aur pyaz 1 kg"), ["aloo", "pyaz"]);
+  assert.deepEqual(parseVoiceShoppingItems("rice 1 kg dal 2 kg"), [{ name: "rice", quantity: 1, unit: "kg" }, { name: "dal", quantity: 2, unit: "kg" }]);
+  assert.deepEqual(parseVoiceShoppingItems("aloo 3 kg aur pyaz 1 kg"), [{ name: "aloo", quantity: 3, unit: "kg" }, { name: "pyaz", quantity: 1, unit: "kg" }]);
 });
