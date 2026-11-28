@@ -4,6 +4,15 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { URL } from "node:url";
 
+// Generate the file-based route tree explicitly before Vite starts resolving
+// imports. Use the installed TanStack router generator API, never a placeholder.
+const { Generator, getConfig } = await import("@tanstack/router-generator");
+const root = process.cwd();
+const routeConfig = getConfig({}, root);
+const routeGenerator = new Generator({ config: routeConfig, root });
+await routeGenerator.run();
+
+// Build every configured Vite environment (client + Cloudflare SSR Worker).
 const { createBuilder } = await import("vite");
 const builder = await createBuilder();
 await builder.buildApp();
