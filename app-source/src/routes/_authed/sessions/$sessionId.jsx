@@ -102,7 +102,6 @@ function SessionDetailPage() {
   const uploadedBillSaveLockRef = useRef(false);
   const billLineSaveLockRefs = useRef({});
   const billDeleteKeysRef = useRef({});
-  const billLineDeleteKeysRef = useRef({});
   const [billLineForms, setBillLineForms] = useState({});
   const [billLineSaving, setBillLineSaving] = useState("");
   const [billLineDetails, setBillLineDetails] = useState({});
@@ -1907,5 +1906,6 @@ function SessionDetailPage() {
         </div>
       ) : null}
     </div>
+      </section>
   );
 }
