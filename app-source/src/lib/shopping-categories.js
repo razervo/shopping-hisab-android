@@ -33,7 +33,7 @@ export function parseVoiceShoppingItems(transcript) {
   const cleaned = String(transcript || "")
     .replace(/^\s*(add|please add|i need|we need|i want|we want|buy|shopping list)\s+/i, "")
     .replace(/\s+(?:and|then|aur)\s+/gi, ",");
-  const unitPattern = "(kg|kgs|kilo|kilogram|g|gm|gms|gram|grams|l|ltr|litre|liter|ml|pcs|piece|pieces|pkt|packet|pack|dozen|box)";
+  const unitPattern = "(kilogram|kilograms|kgs|kg|kilo|grams|gram|gms|gm|g|litre|liter|ltr|l|millilitre|milliliter|ml|pieces|piece|pcs|packet|pkt|pack|dozen|box)";
   const normalizeUnit = (value) => {
     const key = String(value || "").toLowerCase();
     if (/^(kg|kgs|kilo|kilogram)$/.test(key)) return "kg";
@@ -52,7 +52,7 @@ export function parseVoiceShoppingItems(transcript) {
     const segmented = [];
     let cursor = 0;
     for (const match of matches) {
-      const name = cleaned.slice(cursor, match.index).trim().replace(/^[,;\\s-]+|[,;\\s-]+$/g, "");
+      const name = cleaned.slice(cursor, match.index).replace(/^[,;\\s-]+|[,;\\s-]+$/g, "").trim();
       if (name && Number(match[1]) > 0) segmented.push({ name, quantity: Number(match[1]), unit: normalizeUnit(match[2]) });
       cursor = match.index + match[0].length;
     }
