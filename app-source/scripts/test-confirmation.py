@@ -53,18 +53,27 @@ assert "AND EXISTS (SELECT 1 FROM shopping_expense_confirmations WHERE id=?" in 
 assert "INSERT INTO shopping_audit_events" in handler
 assert "INSERT INTO shopping_idempotency_keys" in handler
 assert 'if(!requestKey)return fail("An Idempotency-Key is required for expense confirmation.",400);' in handler
+assert "prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers})" in handler
+assert "winner.request_hash===requestHash?new Response(winner.response_json,{status:winner.response_status,headers})" in handler
+assert "throw error;" in handler
 assert "confirmed<=0" in handler
 assert "A shopping trip cannot be completed with ₹0.00" in handler
 assert "WHERE EXISTS (" in handler[handler.index("INSERT INTO shopping_audit_events"):]
 assert "WHERE EXISTS (" in handler[handler.index("INSERT INTO shopping_idempotency_keys"):]
 
-def confirm_attempt(confirmation_id, idem_key):
+def confirm_attempt(confirmation_id, idem_key, confirmed_total_paise=1000):
     if not idem_key:
         return None
     user_id = "u1"
     session_id = "session-confirm"
     operation = "session_confirm:" + session_id
-    request_hash = "qa-hash-" + idem_key
+    request_hash = "qa-hash-" + str(confirmed_total_paise)
+    prior = db.execute(
+        "SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?",
+        (user_id, operation, idem_key),
+    ).fetchone()
+    if prior:
+        return json.loads(prior[1]) if prior[0] == request_hash else "conflict"
     timestamp = "2026-11-22T14:01:00Z"
 
     unresolved = db.execute(
@@ -184,6 +193,12 @@ db.execute(
 # The first request confirms only the verified bill amount (₹10), excluding
 # the duplicate bill (₹25), and writes one confirmation/audit/idempotency record.
 assert confirm_attempt("confirmation-1", "qa-key-1") == 1
+replay = confirm_attempt("confirmation-replay", "qa-key-1", 1000)
+assert replay["id"] == "confirmation-1"
+assert confirm_attempt("confirmation-conflict", "qa-key-1", 1200) == "conflict"
+assert db.execute("SELECT COUNT(*) FROM shopping_expense_confirmations WHERE session_id='session-confirm'").fetchone()[0] == 1
+assert db.execute("SELECT COUNT(*) FROM shopping_audit_events WHERE session_id='session-confirm' AND event_type='expense_confirmed'").fetchone()[0] == 1
+assert db.execute("SELECT COUNT(*) FROM shopping_idempotency_keys WHERE session_id='session-confirm' AND operation='session_confirm:session-confirm'").fetchone()[0] == 1
 assert db.execute(
     "SELECT status,confirmed_actual_total_paise FROM shopping_sessions WHERE id='session-confirm'"
 ).fetchone() == ("completed", 1000)
