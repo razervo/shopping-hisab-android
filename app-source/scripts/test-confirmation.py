@@ -52,12 +52,15 @@ assert "INSERT INTO shopping_expense_confirmations" in handler
 assert "AND EXISTS (SELECT 1 FROM shopping_expense_confirmations WHERE id=?" in handler
 assert "INSERT INTO shopping_audit_events" in handler
 assert "INSERT INTO shopping_idempotency_keys" in handler
+assert 'if(!requestKey)return fail("An Idempotency-Key is required for expense confirmation.",400);' in handler
 assert "confirmed<=0" in handler
 assert "A shopping trip cannot be completed with ₹0.00" in handler
 assert "WHERE EXISTS (" in handler[handler.index("INSERT INTO shopping_audit_events"):]
 assert "WHERE EXISTS (" in handler[handler.index("INSERT INTO shopping_idempotency_keys"):]
 
 def confirm_attempt(confirmation_id, idem_key):
+    if not idem_key:
+        return None
     user_id = "u1"
     session_id = "session-confirm"
     operation = "session_confirm:" + session_id
@@ -148,6 +151,7 @@ def confirm_attempt(confirmation_id, idem_key):
 
 # An unresolved bill must block confirmation before any state/audit/idempotency
 # writes happen.
+assert confirm_attempt("confirmation-no-key", None) is None
 assert confirm_attempt("confirmation-blocked", "qa-key-blocked") is None
 assert db.execute(
     "SELECT status FROM shopping_sessions WHERE id='session-confirm'"

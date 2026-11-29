@@ -533,6 +533,7 @@ export async function handleShoppingEngine(request, env) {
 
   if (subpath === "bills" && method === "POST") {
     const idempotencyKey=text(request.headers.get("Idempotency-Key"),160);
+    if(!idempotencyKey)return fail("An Idempotency-Key is required for bill creation.",400);
     const operation=`bill_create:${sessionId}`;
     const requestHash=idempotencyKey?await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(body))).then(bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("")):null;
     if(idempotencyKey){
@@ -858,6 +859,7 @@ if (billMatch && ["GET","PATCH"].includes(method)) {
     const confirmed=Number(body.confirmed_total_paise);
     if(!Number.isSafeInteger(confirmed)||confirmed<=0)return fail("A shopping trip cannot be completed with ₹0.00. Enter a positive final expense in paise.");
     const requestKey=text(request.headers.get("Idempotency-Key"),160);
+    if(!requestKey)return fail("An Idempotency-Key is required for expense confirmation.",400);
     const operation="session_confirm:"+sessionId;
     const requestHash=requestKey?Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify({confirmed_total_paise:confirmed}))))).map(b=>b.toString(16).padStart(2,"0")).join(""):null;
     if(requestKey){const prior=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();if(prior)return prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers}):fail("Idempotency key reused with different confirmation total.",409);}
