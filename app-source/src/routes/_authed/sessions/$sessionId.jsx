@@ -69,6 +69,8 @@ function SessionDetailPage() {
   const billLineSaveLockRefs = useRef({});
   const billDeleteKeysRef = useRef({});
   const billLineDeleteKeysRef = useRef({});
+  const billStatusRequestKeysRef = useRef({});
+  const billLineEditRequestKeysRef = useRef({});
   const [billLineForms, setBillLineForms] = useState({});
   const [billLineSaving, setBillLineSaving] = useState("");
   const [billLineDetails, setBillLineDetails] = useState({});
@@ -605,15 +607,27 @@ function SessionDetailPage() {
   };
 
   const updateBillStatus = async (billId, billStatus) => {
+    const payload = { bill_status: billStatus };
+    const payloadText = JSON.stringify(payload);
+    let requestKey = billStatusRequestKeysRef.current[billId];
+    if (!requestKey || requestKey.payload !== payloadText) {
+      requestKey = { key: crypto.randomUUID(), payload: payloadText };
+      billStatusRequestKeysRef.current[billId] = requestKey;
+    }
     try {
       await api(`/api/shopping/sessions/${sessionId}/bills/${billId}`, {
         method: "PATCH",
-        body: JSON.stringify({ bill_status: billStatus }),
+        headers: { "Idempotency-Key": requestKey.key },
+        body: payloadText,
       });
+      if (!await loadSession()) {
+        toast.warning("Bill status updated, but refresh failed. Retry the same status to recover.");
+        return;
+      }
+      delete billStatusRequestKeysRef.current[billId];
       toast.success(billStatus === "duplicate" || billStatus === "void"
         ? "Bill excluded from actual spending."
         : "Bill status updated.");
-      await loadSession();
     } catch (cause) {
       toast.error(cause.message || "Could not update bill status.");
     }
@@ -795,15 +809,27 @@ function SessionDetailPage() {
     if (!draft.product_name.trim()) return toast.error("Bill item name is required.");
     if (!Number.isFinite(quantity) || quantity < 0) return toast.error("Enter a valid quantity.");
     if (amount !== null && (!Number.isFinite(amount) || amount < 0 || !Number.isSafeInteger(Math.round(amount * 100)))) return toast.error("Enter a valid line amount.");
+    const editPayload = { product_name: draft.product_name.trim(), quantity, line_amount_paise: amount === null ? null : Math.round(amount * 100) };
+    const editPayloadText = JSON.stringify(editPayload);
+    let editRequestKey = billLineEditRequestKeysRef.current[lineId];
+    if (!editRequestKey || editRequestKey.payload !== editPayloadText) {
+      editRequestKey = { key: crypto.randomUUID(), payload: editPayloadText };
+      billLineEditRequestKeysRef.current[lineId] = editRequestKey;
+    }
     setBillLineEditSaving(lineId);
     try {
       const updated = await api(`/api/shopping/sessions/${sessionId}/bills/${billId}/lines/${lineId}`, {
         method: "PATCH",
-        body: JSON.stringify({ product_name: draft.product_name.trim(), quantity, line_amount_paise: amount === null ? null : Math.round(amount * 100) }),
+        headers: { "Idempotency-Key": editRequestKey.key },
+        body: editPayloadText,
       });
       setBillLineDetails((current) => ({ ...current, [billId]: (current[billId] || []).map((line) => line.id === lineId ? updated : line) }));
+      if (!await loadSession()) {
+        toast.warning("Bill item updated, but refresh failed. Retry the same edit to recover.");
+        return;
+      }
+      delete billLineEditRequestKeysRef.current[lineId];
       setBillLineEditDrafts((current) => { const next = { ...current }; delete next[lineId]; return next; });
-      await loadSession();
       toast.success("Bill item updated; reconciliation refreshed.");
     } catch (cause) { toast.error(cause.message || "Could not update bill item."); }
     finally { setBillLineEditSaving(""); }

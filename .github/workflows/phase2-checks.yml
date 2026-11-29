@@ -34,6 +34,7 @@ jobs:
           node scripts/test-bill-line-idempotency.mjs
           node scripts/test-bill-create-idempotency.mjs
           node scripts/test-ui-mutation-retry-recovery.mjs
+          node scripts/test-bill-patch-idempotency.mjs
           node scripts/test-estimate-line-integrity.mjs
           node scripts/test-estimate-idempotency.mjs
       - name: Run Phase 2 regression tests

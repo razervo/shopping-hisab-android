@@ -659,6 +659,12 @@ if (billMatch && ["GET","PATCH"].includes(method)) {
       const lines=await db.prepare("SELECT * FROM shopping_purchase_lines WHERE bill_id=? AND user_id=? AND session_id=? ORDER BY created_at,id").bind(billId,userId,sessionId).all();
       return json({...existing,purchase_lines:lines.results||[]});
     }
+    const requestKey=text(request.headers.get("Idempotency-Key"),160);
+    if(!requestKey)return fail("An Idempotency-Key is required for bill updates.",400);
+    const operation=`bill_patch:${sessionId}:${billId}`;
+    const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(body))))).map(b=>b.toString(16).padStart(2,"0")).join("");
+    const prior=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
+    if(prior)return prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers}):fail("Idempotency key reused for a different bill update.",409);
     const patch={};
     for(const key of ["shop_name","receipt_number","original_file_uri"]) if(body[key]!==undefined) patch[key]=text(body[key],key==="original_file_uri"?1200:160);
     if(body.shop_name!==undefined&&!patch.shop_name)return fail("A shop name is required.");
@@ -683,14 +689,20 @@ if (billMatch && ["GET","PATCH"].includes(method)) {
     patch.updated_at=now();
     const before=Object.fromEntries(Object.keys(patch).filter(k=>k in existing).map(k=>[k,existing[k]]));
     const timestamp=now();
-    await db.batch([
+    const responseBody={...existing,...patch};
+    const statements=[
       db.prepare(`UPDATE shopping_actual_bills SET ${Object.keys(patch).map(k=>k+"=?").join(",")} WHERE id=? AND user_id=? AND session_id=?`).bind(...Object.values(patch),billId,userId,sessionId),
       db.prepare("INSERT INTO shopping_audit_events (id,user_id,session_id,entity_type,entity_id,event_type,before_json,after_json,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(id(),userId,sessionId,"actual_bill",billId,"bill_corrected",JSON.stringify(before),JSON.stringify(patch),timestamp),
-    ]);
-    return json(await db.prepare("SELECT * FROM shopping_actual_bills WHERE id=? AND user_id=? AND session_id=?").bind(billId,userId,sessionId).first());
+    ];
+    statements.push(db.prepare("INSERT INTO shopping_idempotency_keys (id,user_id,session_id,operation,idempotency_key,request_hash,response_json,response_status,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(id(),userId,sessionId,operation,requestKey,requestHash,JSON.stringify(responseBody),200,timestamp));
+    try{await db.batch(statements);}catch(cause){
+      const winner=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
+      if(winner)return winner.request_hash===requestHash?new Response(winner.response_json,{status:winner.response_status,headers}):fail("Idempotency key reused for a different bill update.",409);
+      throw cause;
+    }
+    return json(responseBody);
   }
-
-  const purchaseLinesMatch=/^bills\/([a-f0-9-]{36})\/lines$/.exec(subpath);
+const purchaseLinesMatch=/^bills\/([a-f0-9-]{36})\/lines$/.exec(subpath);
   if(purchaseLinesMatch && method==="POST"){
     const billId=purchaseLinesMatch[1];
     const idempotencyKey=text(request.headers.get("Idempotency-Key"),160);
@@ -762,6 +774,12 @@ if (billMatch && ["GET","PATCH"].includes(method)) {
     const routeBillId=purchaseLineMatch[1],lineId=purchaseLineMatch[2];
     const line=await db.prepare("SELECT * FROM shopping_purchase_lines WHERE id=? AND user_id=? AND session_id=?").bind(lineId,userId,sessionId).first();
     if(!line||line.bill_id!==routeBillId)return fail("Bill line not found.",404);
+    const requestKey=text(request.headers.get("Idempotency-Key"),160);
+    if(!requestKey)return fail("An Idempotency-Key is required for bill-line updates.",400);
+    const operation=`bill_line_patch:${sessionId}:${routeBillId}:${lineId}`;
+    const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(body))))).map(b=>b.toString(16).padStart(2,"0")).join("");
+    const prior=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
+    if(prior)return prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers}):fail("Idempotency key reused for a different bill-line update.",409);
     const patch={};
     if(body.product_name!==undefined){patch.product_name=text(body.product_name,160);if(!patch.product_name)return fail("Product name cannot be empty.");patch.normalized_name=patch.product_name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();}
     for(const key of ["brand","pack_size","unit"])if(body[key]!==undefined)patch[key]=text(body[key],100);
@@ -786,6 +804,7 @@ if (billMatch && ["GET","PATCH"].includes(method)) {
     patch.updated_at=now();
     const before=Object.fromEntries(Object.keys(patch).filter(k=>k in line).map(k=>[k,line[k]]));
     const timestamp=now();
+    const responseBody={...line,...patch};
     const statements=[
       db.prepare(`UPDATE shopping_purchase_lines SET ${Object.keys(patch).map(k=>k+"=?").join(",")} WHERE id=? AND user_id=? AND session_id=?`).bind(...Object.values(patch),lineId,userId,sessionId),
       db.prepare(`UPDATE shopping_actual_bills SET
@@ -806,11 +825,15 @@ if (billMatch && ["GET","PATCH"].includes(method)) {
         timestamp,line.bill_id,userId,sessionId),
       db.prepare("INSERT INTO shopping_audit_events (id,user_id,session_id,entity_type,entity_id,event_type,before_json,after_json,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(id(),userId,sessionId,"purchase_line",lineId,"bill_line_corrected",JSON.stringify(before),JSON.stringify(patch),timestamp),
     ];
-    await db.batch(statements);
-    return json(await db.prepare("SELECT * FROM shopping_purchase_lines WHERE id=? AND user_id=? AND session_id=?").bind(lineId,userId,sessionId).first());
+    statements.push(db.prepare("INSERT INTO shopping_idempotency_keys (id,user_id,session_id,operation,idempotency_key,request_hash,response_json,response_status,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(id(),userId,sessionId,operation,requestKey,requestHash,JSON.stringify(responseBody),200,timestamp));
+    try{await db.batch(statements);}catch(cause){
+      const winner=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
+      if(winner)return winner.request_hash===requestHash?new Response(winner.response_json,{status:winner.response_status,headers}):fail("Idempotency key reused for a different bill-line update.",409);
+      throw cause;
+    }
+    return json(responseBody);
   }
-
-  if(purchaseLineMatch && method==="DELETE"){
+if(purchaseLineMatch && method==="DELETE"){
     const routeBillId=purchaseLineMatch[1],lineId=purchaseLineMatch[2];
     const requestKey=text(request.headers.get("Idempotency-Key"),160);
     if(!requestKey)return fail("An Idempotency-Key is required for bill-line deletion.",400);

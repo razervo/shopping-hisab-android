@@ -58,6 +58,8 @@ jobs:
         run: python3 scripts/test-bill-deletion.py
       - name: Test bill-line creation retry safety
         run: node scripts/test-bill-line-idempotency.mjs
+      - name: Test bill and bill-line PATCH retry safety
+        run: node scripts/test-bill-patch-idempotency.mjs
       - name: Test bill-to-item reconciliation integrity
         run: python3 scripts/test-reconciliation-integrity.py
       - name: Test receipt-only manual total fallback
