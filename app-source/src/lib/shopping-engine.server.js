@@ -653,9 +653,9 @@ export async function handleShoppingEngine(request, env) {
 
 if (billMatch && ["GET","PATCH"].includes(method)) {
     const billId=billMatch[1];
-    const existing=await db.prepare("SELECT * FROM shopping_actual_bills WHERE id=? AND user_id=? AND session_id=?").bind(billId,userId,sessionId).first();
-    if(!existing) return fail("Bill not found.",404);
     if(method==="GET"){
+      const existing=await db.prepare("SELECT * FROM shopping_actual_bills WHERE id=? AND user_id=? AND session_id=?").bind(billId,userId,sessionId).first();
+      if(!existing) return fail("Bill not found.",404);
       const lines=await db.prepare("SELECT * FROM shopping_purchase_lines WHERE bill_id=? AND user_id=? AND session_id=? ORDER BY created_at,id").bind(billId,userId,sessionId).all();
       return json({...existing,purchase_lines:lines.results||[]});
     }
@@ -665,6 +665,8 @@ if (billMatch && ["GET","PATCH"].includes(method)) {
     const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(body))))).map(b=>b.toString(16).padStart(2,"0")).join("");
     const prior=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
     if(prior)return prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers}):fail("Idempotency key reused for a different bill update.",409);
+    const existing=await db.prepare("SELECT * FROM shopping_actual_bills WHERE id=? AND user_id=? AND session_id=?").bind(billId,userId,sessionId).first();
+    if(!existing) return fail("Bill not found.",404);
     const patch={};
     for(const key of ["shop_name","receipt_number","original_file_uri"]) if(body[key]!==undefined) patch[key]=text(body[key],key==="original_file_uri"?1200:160);
     if(body.shop_name!==undefined&&!patch.shop_name)return fail("A shop name is required.");
@@ -772,14 +774,14 @@ const purchaseLinesMatch=/^bills\/([a-f0-9-]{36})\/lines$/.exec(subpath);
   const purchaseLineMatch=/^bills\/([a-f0-9-]{36})\/lines\/([a-f0-9-]{36})$/i.exec(subpath);
   if(purchaseLineMatch && method==="PATCH"){
     const routeBillId=purchaseLineMatch[1],lineId=purchaseLineMatch[2];
-    const line=await db.prepare("SELECT * FROM shopping_purchase_lines WHERE id=? AND user_id=? AND session_id=?").bind(lineId,userId,sessionId).first();
-    if(!line||line.bill_id!==routeBillId)return fail("Bill line not found.",404);
     const requestKey=text(request.headers.get("Idempotency-Key"),160);
     if(!requestKey)return fail("An Idempotency-Key is required for bill-line updates.",400);
     const operation=`bill_line_patch:${sessionId}:${routeBillId}:${lineId}`;
     const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(body))))).map(b=>b.toString(16).padStart(2,"0")).join("");
     const prior=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
     if(prior)return prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers}):fail("Idempotency key reused for a different bill-line update.",409);
+    const line=await db.prepare("SELECT * FROM shopping_purchase_lines WHERE id=? AND user_id=? AND session_id=?").bind(lineId,userId,sessionId).first();
+    if(!line||line.bill_id!==routeBillId)return fail("Bill line not found.",404);
     const patch={};
     if(body.product_name!==undefined){patch.product_name=text(body.product_name,160);if(!patch.product_name)return fail("Product name cannot be empty.");patch.normalized_name=patch.product_name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();}
     for(const key of ["brand","pack_size","unit"])if(body[key]!==undefined)patch[key]=text(body[key],100);

@@ -13,6 +13,7 @@ assert.ok(billPatch.includes('if(!requestKey)return fail("An Idempotency-Key is 
 assert.match(billPatch, /bill_patch:\$\{sessionId\}:\$\{billId\}/);
 assert.match(billPatch, /request_hash,response_json,response_status/);
 assert.match(billPatch, /prior\.request_hash===requestHash\?new Response\(prior\.response_json,\{status:prior\.response_status,headers\}\):fail\(/);
+assert.ok(billPatch.indexOf("const prior=") < billPatch.lastIndexOf("const existing=await db.prepare"), "bill retry lookup precedes resource existence check so deleted bills still replay");
 assert.match(billPatch, /INSERT INTO shopping_audit_events/);
 assert.match(billPatch, /INSERT INTO shopping_idempotency_keys/);
 assert.match(billPatch, /try\{await db\.batch\(statements\);\}catch\(cause\)/);
@@ -27,6 +28,7 @@ const linePatch = engine.slice(lineStart, lineEnd);
 assert.ok(linePatch.includes('if(!requestKey)return fail("An Idempotency-Key is required for bill-line updates.",400);'));
 assert.match(linePatch, /bill_line_patch:\$\{sessionId\}:\$\{routeBillId\}:\$\{lineId\}/);
 assert.match(linePatch, /prior\.request_hash===requestHash\?new Response\(prior\.response_json,\{status:prior\.response_status,headers\}\):fail\(/);
+assert.ok(linePatch.indexOf("const prior=") < linePatch.indexOf("const line=await db.prepare"), "bill-line retry lookup precedes resource existence check so deleted lines still replay");
 assert.match(linePatch, /INSERT INTO shopping_audit_events/);
 assert.match(linePatch, /INSERT INTO shopping_idempotency_keys/);
 assert.match(linePatch, /try\{await db\.batch\(statements\);\}catch\(cause\)/);
