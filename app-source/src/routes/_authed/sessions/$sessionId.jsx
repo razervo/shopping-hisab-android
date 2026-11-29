@@ -1134,8 +1134,8 @@ function SessionDetailPage() {
                         {scannedListSaving ? "Saving reviewed list…" : "Confirm and add scanned list"}
                       </button>
                     </form>
-        </section>
       ) : null}
+        </section>
 
 
 <details id="trip-step-1" open={!completed && items.length === 0} className="mt-4 overflow-hidden rounded-[24px] border border-border bg-white">

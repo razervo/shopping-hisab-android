@@ -27,4 +27,4 @@ const batchIndex = route.indexOf("try{await db.batch(statements);}");
 assert.ok(auditInsert >= 0 && auditInsert < batchIndex, "estimate creation audit record must be included in the same atomic batch as estimate lines and retry marker");
 assert.match(route.slice(auditInsert, batchIndex), /estimate_version_created/);
 assert.doesNotMatch(route.slice(batchIndex), /await audit\(/, "estimate audit must not be a post-commit separate write");
-\nconsole.log("PASS: estimate creation retries, conflict recovery, and atomic audit logging are verified.");
+console.log("PASS: estimate creation retries, conflict recovery, and atomic audit logging are verified.");
