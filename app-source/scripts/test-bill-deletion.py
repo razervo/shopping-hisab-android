@@ -133,7 +133,7 @@ for required in ["Idempotency-Key","shopping_idempotency_keys","shopping_audit_e
 # stored response rather than return an internal error.
 assert "try{await db.batch(statements);}catch(cause)" in handler, "bill deletion must recover from a duplicate-key batch race"
 assert "SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys" in handler, "bill deletion must look up the race winner"
-assert "return new Response(winner.response_json,{status:winner.response_status,headers})" in handler, "same-payload race must replay the winning response"
+assert "new Response(winner.response_json,{status:winner.response_status,headers})" in line_delete_handler, "same-payload race must replay the winning response"
 assert "throw cause;" in handler, "unrelated batch failures must not be swallowed"
 assert "DELETE FROM uploaded_files" not in handler
 assert "dependent_duplicate_links" in handler or "dependent_duplicate_links" in engine

@@ -1136,6 +1136,7 @@ function SessionDetailPage() {
                     </form>
       ) : null}
         </section>
+      ) : null}
 
 
 <details id="trip-step-1" open={!completed && items.length === 0} className="mt-4 overflow-hidden rounded-[24px] border border-border bg-white">
