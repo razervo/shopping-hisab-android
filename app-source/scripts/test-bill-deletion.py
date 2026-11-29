@@ -133,7 +133,7 @@ for required in ["Idempotency-Key","shopping_idempotency_keys","shopping_audit_e
 # stored response rather than return an internal error.
 assert "try{await db.batch(statements);}catch(cause)" in handler, "bill deletion must recover from a duplicate-key batch race"
 assert "SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys" in handler, "bill deletion must look up the race winner"
-assert "new Response(winner.response_json,{status:winner.response_status,headers})" in line_delete_handler, "same-payload race must replay the winning response"
+assert "return new Response(winner.response_json,{status:winner.response_status,headers})" in handler, "same-payload bill-delete race must replay the winning response"
 assert "throw cause;" in handler, "unrelated batch failures must not be swallowed"
 assert "DELETE FROM uploaded_files" not in handler
 assert "dependent_duplicate_links" in handler or "dependent_duplicate_links" in engine
@@ -148,7 +148,7 @@ assert "try{await db.batch(statements);}catch(cause)" in line_delete_handler
 assert "SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys" in line_delete_handler
 assert "winner.request_hash===requestHash?new Response" in line_delete_handler
 assert 'fail("Idempotency key reused for a different bill-line deletion.",409)' in line_delete_handler
-assert "return new Response(winner.response_json,{status:winner.response_status,headers})" in line_delete_handler
+assert "new Response(winner.response_json,{status:winner.response_status,headers})" in line_delete_handler
 
 # Self-referential duplicate bill links are rejected by the API. SQLite's FK
 # alone permits a row to reference itself, so verify the handler guard explicitly.
