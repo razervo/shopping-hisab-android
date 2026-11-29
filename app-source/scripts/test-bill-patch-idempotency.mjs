@@ -9,7 +9,7 @@ const billStart = engine.indexOf('if (billMatch && ["GET","PATCH"].includes(meth
 const billEnd = engine.indexOf("const purchaseLinesMatch=", billStart);
 assert.ok(billStart >= 0 && billEnd > billStart, "bill PATCH route exists");
 const billPatch = engine.slice(billStart, billEnd);
-assert.match(billPatch, /if\(!requestKey\)return fail\("An Idempotency-Key is required for bill updates\.,400\)/);
+assert.ok(billPatch.includes('if(!requestKey)return fail("An Idempotency-Key is required for bill updates.",400);'));
 assert.match(billPatch, /bill_patch:\$\{sessionId\}:\$\{billId\}/);
 assert.match(billPatch, /request_hash,response_json,response_status/);
 assert.match(billPatch, /prior\.request_hash===requestHash\?new Response\(prior\.response_json,\{status:prior\.response_status,headers\}\):fail\(/);
@@ -24,7 +24,7 @@ const lineStart = engine.indexOf('if(purchaseLineMatch && method==="PATCH"){');
 const lineEnd = engine.indexOf('if(purchaseLineMatch && method==="DELETE"){', lineStart);
 assert.ok(lineStart >= 0 && lineEnd > lineStart, "bill-line PATCH route exists");
 const linePatch = engine.slice(lineStart, lineEnd);
-assert.match(linePatch, /if\(!requestKey\)return fail\("An Idempotency-Key is required for bill-line updates\.,400\)/);
+assert.ok(linePatch.includes('if(!requestKey)return fail("An Idempotency-Key is required for bill-line updates.",400);'));
 assert.match(linePatch, /bill_line_patch:\$\{sessionId\}:\$\{routeBillId\}:\$\{lineId\}/);
 assert.match(linePatch, /prior\.request_hash===requestHash\?new Response\(prior\.response_json,\{status:prior\.response_status,headers\}\):fail\(/);
 assert.match(linePatch, /INSERT INTO shopping_audit_events/);
