@@ -249,7 +249,7 @@ export async function handleShoppingEngine(request, env) {
     const timestamp=now();
     patch.updated_at=timestamp;
     const before=Object.fromEntries(Object.keys(patch).filter(k=>k in session).map(k=>[k,session[k]]));
-    const responseBody={...session,...patch};
+    const responseBody={...await sessionDetail(db,userId,sessionId),...patch};
     const statements=[
       db.prepare(`UPDATE shopping_sessions SET ${Object.keys(patch).map(k=>k+"=?").join(",")} WHERE id=? AND user_id=?`).bind(...Object.values(patch),sessionId,userId),
       db.prepare("INSERT INTO shopping_audit_events (id,user_id,session_id,entity_type,entity_id,event_type,before_json,after_json,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(id(),userId,sessionId,"session",sessionId,"session_updated",JSON.stringify(before),JSON.stringify(patch),timestamp),
@@ -490,6 +490,7 @@ if (subpath === "lists" && method === "POST") {
       if (!Number.isFinite(patch.planned_quantity)||patch.planned_quantity<0||patch.planned_quantity>1000000) return fail("Invalid planned quantity.");
     }
     if (patch.item_status!==undefined && !["planned","pending","partially_purchased","purchased","cancelled"].includes(patch.item_status)) return fail("Invalid item status.");
+    patch.corrected_values_json=JSON.stringify({...safeJson(existing.corrected_values_json,{}),...patch});
     const timestamp=now();
     patch.updated_at=timestamp;
     const before=Object.fromEntries(Object.keys(patch).filter(k=>k in existing).map(k=>[k,existing[k]]));

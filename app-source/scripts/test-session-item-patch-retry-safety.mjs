@@ -30,6 +30,7 @@ const itemPatch=engine.slice(itemStart,itemEnd);
 assert.ok(itemPatch.includes("An Idempotency-Key is required for planned-item updates."));
 assert.ok(itemPatch.includes("item_patch:" + tick + "${sessionId}:${itemId}" + tick));
 assert.ok(itemPatch.includes("JSON.stringify(body)"));
+assert.ok(itemPatch.includes("patch.corrected_values_json=JSON.stringify({...safeJson(existing.corrected_values_json,{}),...patch}"),"existing correction history is preserved on edits");
 assert.ok(itemPatch.indexOf("const prior=")<itemPatch.indexOf("const existing="),"item replay precedes missing-item lookup");
 assert.ok(itemPatch.includes("INSERT INTO shopping_audit_events")&&itemPatch.includes("INSERT INTO shopping_idempotency_keys")&&itemPatch.includes("await db.batch(statements)"),"item update/audit/idempotency atomic");
 assert.ok(itemPatch.includes("catch(error)")&&itemPatch.includes("winner.request_hash===requestHash?new Response(winner.response_json"),"item update race winner recovery");
