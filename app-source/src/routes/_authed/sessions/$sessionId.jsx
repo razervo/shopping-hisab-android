@@ -68,6 +68,7 @@ function SessionDetailPage() {
   const uploadedBillSaveLockRef = useRef(false);
   const billLineSaveLockRefs = useRef({});
   const billDeleteKeysRef = useRef({});
+  const itemDeleteRequestKeysRef = useRef({});
   const billLineDeleteKeysRef = useRef({});
   const billStatusRequestKeysRef = useRef({});
   const billLineEditRequestKeysRef = useRef({});
@@ -724,8 +725,14 @@ function SessionDetailPage() {
   };
   const deletePlannedItem = async (item) => {
     if (!window.confirm(`Remove "${item.product_name}" from this shopping session?`)) return;
+    const requestKey=itemDeleteRequestKeysRef.current[item.id]||(itemDeleteRequestKeysRef.current[item.id]=crypto.randomUUID());
     try {
-      await api(`/api/shopping/sessions/${sessionId}/items/${item.id}`, { method: "DELETE" });
+      await api(`/api/shopping/sessions/${sessionId}/items/${item.id}`, { method: "DELETE", headers: { "Idempotency-Key": requestKey } });
+      if (!await loadSession()) {
+        toast.warning("Item removed, but the trip did not refresh. Retry deletion to safely recover.");
+        return;
+      }
+      delete itemDeleteRequestKeysRef.current[item.id];
       setEstimatePrices((current) => {
         const next = { ...current };
         delete next[item.id];
@@ -736,7 +743,6 @@ function SessionDetailPage() {
         delete next[item.id];
         return next;
       });
-      await loadSession();
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
       setUndoItem({ ...item });
       toast.success("Planned item removed. Undo is available for 10 seconds.");

@@ -417,6 +417,12 @@ export async function handleShoppingEngine(request, env) {
   const itemMatch=/^items\/([a-f0-9-]{36})$/i.exec(subpath);
   if (itemMatch && method === "DELETE") {
     const itemId=itemMatch[1];
+    const requestKey=text(request.headers.get("Idempotency-Key"),160);
+    if(!requestKey)return fail("An Idempotency-Key is required for planned-item deletion.",400);
+    const operation=`item_delete:${sessionId}:${itemId}`;
+    const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify({item_id:itemId}))))).map(b=>b.toString(16).padStart(2,"0")).join("");
+    const prior=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
+    if(prior)return prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers}):fail("Idempotency key reused for a different item deletion.",409);
     const existing=await db.prepare("SELECT * FROM shopping_items WHERE id=? AND user_id=? AND session_id=?")
       .bind(itemId,userId,sessionId).first();
     if (!existing) return fail("Shopping item not found.",404);
@@ -428,14 +434,21 @@ export async function handleShoppingEngine(request, env) {
     ]);
     if (Number(purchases?.count||0)>0) return fail("This item is linked to a bill. Remove or correct its bill lines before deleting the planned item.",409);
     if (Number(estimates?.count||0)>0) return fail("This item is part of a saved estimate. Keep it in the session or create a new session.",409);
-    const timestamp=now();
-    await db.batch([
+    const timestamp=now(),responseBody={success:true,id:itemId};
+    const statements=[
       db.prepare("INSERT INTO shopping_audit_events (id,user_id,session_id,entity_type,entity_id,event_type,before_json,after_json,created_at) VALUES (?,?,?,?,?,?,?,?,?)")
         .bind(id(),userId,sessionId,"shopping_item",itemId,"item_deleted",JSON.stringify(existing),null,timestamp),
       db.prepare("DELETE FROM shopping_items WHERE id=? AND user_id=? AND session_id=?")
         .bind(itemId,userId,sessionId),
-    ]);
-    return json({success:true,id:itemId});
+      db.prepare("INSERT INTO shopping_idempotency_keys (id,user_id,session_id,operation,idempotency_key,request_hash,response_json,response_status,created_at) VALUES (?,?,?,?,?,?,?,?,?)")
+        .bind(id(),userId,sessionId,operation,requestKey,requestHash,JSON.stringify(responseBody),200,timestamp),
+    ];
+    try{await db.batch(statements);}catch(error){
+      const winner=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
+      if(winner)return winner.request_hash===requestHash?new Response(winner.response_json,{status:winner.response_status,headers}):fail("Idempotency key reused for a different item deletion.",409);
+      throw error;
+    }
+    return json(responseBody);
   }
 
   if (itemMatch && method === "PATCH") {
