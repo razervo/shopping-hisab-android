@@ -11,7 +11,7 @@ const sessionEnd=engine.indexOf('if (subpath === "lists" && method === "POST")',
 assert.ok(sessionStart>=0&&sessionEnd>sessionStart,"session PATCH route exists");
 const sessionPatch=engine.slice(sessionStart,sessionEnd);
 assert.ok(sessionPatch.includes("An Idempotency-Key is required for trip updates."));
-assert.ok(sessionPatch.includes("session_patch:" + tick + "${sessionId}" + tick));
+assert.ok(sessionPatch.includes("session_patch:${sessionId}"));
 assert.ok(sessionPatch.includes("JSON.stringify(patch)"));
 assert.ok(sessionPatch.indexOf("const prior=")<sessionPatch.indexOf("const statements="));
 assert.ok(sessionPatch.includes("INSERT INTO shopping_audit_events")&&sessionPatch.includes("INSERT INTO shopping_idempotency_keys")&&sessionPatch.includes("await db.batch(statements)"),"session update/audit/idempotency atomic");
@@ -28,7 +28,7 @@ const itemEnd=engine.indexOf('if (subpath === "estimates" && method === "POST")'
 assert.ok(itemStart>=0&&itemEnd>itemStart,"item PATCH route exists");
 const itemPatch=engine.slice(itemStart,itemEnd);
 assert.ok(itemPatch.includes("An Idempotency-Key is required for planned-item updates."));
-assert.ok(itemPatch.includes("item_patch:" + tick + "${sessionId}:${itemId}" + tick));
+assert.ok(itemPatch.includes("item_patch:${sessionId}:${itemId}"));
 assert.ok(itemPatch.includes("JSON.stringify(body)"));
 assert.ok(itemPatch.includes("patch.corrected_values_json=JSON.stringify({...safeJson(existing.corrected_values_json,{}),...patch}"),"existing correction history is preserved on edits");
 assert.ok(itemPatch.indexOf("const prior=")<itemPatch.indexOf("const existing="),"item replay precedes missing-item lookup");
