@@ -114,7 +114,7 @@ export async function handleShoppingEngine(request, env) {
     const operation="session_create";
     const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify({name,shopping_date:shoppingDate}))))).map(b=>b.toString(16).padStart(2,"0")).join("");
     const prior=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
-    if(prior)return prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers}):fail("Idempotency key reused with different session data.",409);}
+    if(prior)return prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers}):fail("Idempotency key reused with different session data.",409);
     const sessionId=id(),timestamp=now();
     const responseBody={id:sessionId,session_id:sessionId,name,shopping_date:shoppingDate,status:"open",created_at:timestamp,updated_at:timestamp};
     const stmts=[
