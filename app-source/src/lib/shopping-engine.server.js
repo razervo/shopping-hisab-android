@@ -228,7 +228,7 @@ export async function handleShoppingEngine(request, env) {
   }
 
   if (!subpath && method === "GET") return json(await sessionDetail(db,userId,sessionId));
-  if (!subpath && method === "PATCH") {
+    if (!subpath && method === "PATCH") {
     const patch = {};
     if (body.name !== undefined) { patch.name = text(body.name,120); if(!patch.name)return fail("A shopping session name is required."); }
     if (body.shopping_date !== undefined) {
@@ -240,15 +240,29 @@ export async function handleShoppingEngine(request, env) {
       patch.status = body.status;
     }
     if (!Object.keys(patch).length) return fail("No supported session changes were supplied.");
-    const before = Object.fromEntries(Object.keys(patch).map(k=>[k,session[k]]));
-    const sets = Object.keys(patch).map(k=>`${k}=?`);
-    await db.prepare(`UPDATE shopping_sessions SET ${sets.join(",")},updated_at=? WHERE id=? AND user_id=?`)
-      .bind(...Object.values(patch),now(),sessionId,userId).run();
-    await audit(db,userId,sessionId,"session",sessionId,"session_updated",patch,before);
-    return json(await sessionDetail(db,userId,sessionId));
+    const requestKey=text(request.headers.get("Idempotency-Key"),160);
+    if(!requestKey)return fail("An Idempotency-Key is required for trip updates.",400);
+    const operation=`session_patch:${sessionId}`;
+    const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(patch))))).map(b=>b.toString(16).padStart(2,"0")).join("");
+    const prior=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
+    if(prior)return prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers}):fail("Idempotency key reused for different trip changes.",409);
+    const timestamp=now();
+    patch.updated_at=timestamp;
+    const before=Object.fromEntries(Object.keys(patch).filter(k=>k in session).map(k=>[k,session[k]]));
+    const responseBody={...session,...patch};
+    const statements=[
+      db.prepare(`UPDATE shopping_sessions SET ${Object.keys(patch).map(k=>k+"=?").join(",")} WHERE id=? AND user_id=?`).bind(...Object.values(patch),sessionId,userId),
+      db.prepare("INSERT INTO shopping_audit_events (id,user_id,session_id,entity_type,entity_id,event_type,before_json,after_json,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(id(),userId,sessionId,"session",sessionId,"session_updated",JSON.stringify(before),JSON.stringify(patch),timestamp),
+      db.prepare("INSERT INTO shopping_idempotency_keys (id,user_id,session_id,operation,idempotency_key,request_hash,response_json,response_status,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(id(),userId,sessionId,operation,requestKey,requestHash,JSON.stringify(responseBody),200,timestamp),
+    ];
+    try{await db.batch(statements);}catch(error){
+      const winner=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
+      if(winner)return winner.request_hash===requestHash?new Response(winner.response_json,{status:winner.response_status,headers}):fail("Idempotency key reused for different trip changes.",409);
+      throw error;
+    }
+    return json(responseBody);
   }
-
-  if (subpath === "lists" && method === "POST") {
+if (subpath === "lists" && method === "POST") {
     const requestKey=text(request.headers.get("Idempotency-Key"),160);
     const operation="source_list_create:"+sessionId;
     const payload={source_type:body.source_type||"manual_entry",file_id:text(body.file_id,80)||null,original_file_uri:text(body.original_file_uri,1200)||null,source_metadata:body.source_metadata&&typeof body.source_metadata==="object"?body.source_metadata:{}};
@@ -451,8 +465,14 @@ export async function handleShoppingEngine(request, env) {
     return json(responseBody);
   }
 
-  if (itemMatch && method === "PATCH") {
+    if (itemMatch && method === "PATCH") {
     const itemId=itemMatch[1];
+    const requestKey=text(request.headers.get("Idempotency-Key"),160);
+    if(!requestKey)return fail("An Idempotency-Key is required for planned-item updates.",400);
+    const operation=`item_patch:${sessionId}:${itemId}`;
+    const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(body))))).map(b=>b.toString(16).padStart(2,"0")).join("");
+    const prior=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
+    if(prior)return prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers}):fail("Idempotency key reused for a different planned-item update.",409);
     const existing=await db.prepare("SELECT * FROM shopping_items WHERE id=? AND user_id=? AND session_id=?").bind(itemId,userId,sessionId).first();
     if (!existing) return fail("Shopping item not found.",404);
     const allowed=["product_name","brand","product_type","pack_size","planned_quantity","unit","item_status","notes"];
@@ -470,17 +490,23 @@ export async function handleShoppingEngine(request, env) {
       if (!Number.isFinite(patch.planned_quantity)||patch.planned_quantity<0||patch.planned_quantity>1000000) return fail("Invalid planned quantity.");
     }
     if (patch.item_status!==undefined && !["planned","pending","partially_purchased","purchased","cancelled"].includes(patch.item_status)) return fail("Invalid item status.");
+    const timestamp=now();
+    patch.updated_at=timestamp;
     const before=Object.fromEntries(Object.keys(patch).filter(k=>k in existing).map(k=>[k,existing[k]]));
-    await db.prepare(`UPDATE shopping_items SET ${Object.keys(patch).map(k=>k+"=?").join(",")},updated_at=? WHERE id=? AND user_id=? AND session_id=?`)
-      .bind(...Object.values(patch),now(),itemId,userId,sessionId).run();
-    await audit(db,userId,sessionId,"shopping_item",itemId,"item_updated",patch,before);
-    return json(await db.prepare("SELECT * FROM shopping_items WHERE id=? AND user_id=? AND session_id=?").bind(itemId,userId,sessionId).first());
+    const responseBody={...existing,...patch};
+    const statements=[
+      db.prepare(`UPDATE shopping_items SET ${Object.keys(patch).map(k=>k+"=?").join(",")} WHERE id=? AND user_id=? AND session_id=?`).bind(...Object.values(patch),itemId,userId,sessionId),
+      db.prepare("INSERT INTO shopping_audit_events (id,user_id,session_id,entity_type,entity_id,event_type,before_json,after_json,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(id(),userId,sessionId,"shopping_item",itemId,"item_updated",JSON.stringify(before),JSON.stringify(patch),timestamp),
+      db.prepare("INSERT INTO shopping_idempotency_keys (id,user_id,session_id,operation,idempotency_key,request_hash,response_json,response_status,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(id(),userId,sessionId,operation,requestKey,requestHash,JSON.stringify(responseBody),200,timestamp),
+    ];
+    try{await db.batch(statements);}catch(error){
+      const winner=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
+      if(winner)return winner.request_hash===requestHash?new Response(winner.response_json,{status:winner.response_status,headers}):fail("Idempotency key reused for a different planned-item update.",409);
+      throw error;
+    }
+    return json(responseBody);
   }
-
-
-
-
-  if (subpath === "estimates" && method === "POST") {
+if (subpath === "estimates" && method === "POST") {
     const idempotencyKey=text(request.headers.get("Idempotency-Key"),160);
     if(!idempotencyKey)return fail("An Idempotency-Key is required for estimate creation.",400);
     const operation=`estimate_create:${sessionId}`;

@@ -29,6 +29,9 @@ jobs:
       - name: Run planned-item deletion idempotency regression
         working-directory: app-source
         run: npm run test:item-delete-idempotency
+      - name: Run session and item PATCH retry-safety regression
+        working-directory: app-source
+        run: npm run test:session-item-patch-retry-safety
       - name: Run Phase 3 integrity regression checks
         working-directory: app-source
         run: python scripts/test-bill-deletion.py

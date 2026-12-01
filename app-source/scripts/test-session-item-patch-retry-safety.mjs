@@ -1,0 +1,46 @@
+import console from "node:console";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { URL } from "node:url";
+
+const engine=await readFile(new URL("../src/lib/shopping-engine.server.js",import.meta.url),"utf8");
+const ui=await readFile(new URL("../src/routes/_authed/sessions/$sessionId.jsx",import.meta.url),"utf8");
+const tick=String.fromCharCode(96);
+const sessionStart=engine.indexOf("if (!subpath && method === \"PATCH\")");
+const sessionEnd=engine.indexOf('if (subpath === "lists" && method === "POST")',sessionStart);
+assert.ok(sessionStart>=0&&sessionEnd>sessionStart,"session PATCH route exists");
+const sessionPatch=engine.slice(sessionStart,sessionEnd);
+assert.ok(sessionPatch.includes("An Idempotency-Key is required for trip updates."));
+assert.ok(sessionPatch.includes("session_patch:" + tick + "${sessionId}" + tick));
+assert.ok(sessionPatch.includes("JSON.stringify(patch)"));
+assert.ok(sessionPatch.indexOf("const prior=")<sessionPatch.indexOf("const statements="));
+assert.ok(sessionPatch.includes("INSERT INTO shopping_audit_events")&&sessionPatch.includes("INSERT INTO shopping_idempotency_keys")&&sessionPatch.includes("await db.batch(statements)"),"session update/audit/idempotency atomic");
+assert.ok(sessionPatch.includes("catch(error)")&&sessionPatch.includes("winner.request_hash===requestHash?new Response(winner.response_json"),"session update race winner recovery");
+const tripUiStart=ui.indexOf("const saveTripDetails = async");
+const tripUiEnd=ui.indexOf("const deleteTrip",tripUiStart);
+const tripUi=ui.slice(tripUiStart,tripUiEnd);
+assert.ok(tripUi.includes("sessionPatchRequestKeyRef.current.payload!==payloadText"));
+assert.ok(tripUi.includes('"Idempotency-Key": sessionPatchRequestKeyRef.current.key'));
+assert.ok(tripUi.indexOf("if(!await loadSession())")<tripUi.indexOf("sessionPatchRequestKeyRef.current=null"),"trip patch key retained if refresh fails");
+
+const itemStart=engine.indexOf('if (itemMatch && method === "PATCH")');
+const itemEnd=engine.indexOf('if (subpath === "estimates" && method === "POST")',itemStart);
+assert.ok(itemStart>=0&&itemEnd>itemStart,"item PATCH route exists");
+const itemPatch=engine.slice(itemStart,itemEnd);
+assert.ok(itemPatch.includes("An Idempotency-Key is required for planned-item updates."));
+assert.ok(itemPatch.includes("item_patch:" + tick + "${sessionId}:${itemId}" + tick));
+assert.ok(itemPatch.includes("JSON.stringify(body)"));
+assert.ok(itemPatch.indexOf("const prior=")<itemPatch.indexOf("const existing="),"item replay precedes missing-item lookup");
+assert.ok(itemPatch.includes("INSERT INTO shopping_audit_events")&&itemPatch.includes("INSERT INTO shopping_idempotency_keys")&&itemPatch.includes("await db.batch(statements)"),"item update/audit/idempotency atomic");
+assert.ok(itemPatch.includes("catch(error)")&&itemPatch.includes("winner.request_hash===requestHash?new Response(winner.response_json"),"item update race winner recovery");
+const itemUiStart=ui.indexOf("const saveItemEdit = async");
+const itemUiEnd=ui.indexOf("const deletePlannedItem = async",itemUiStart);
+const itemUi=ui.slice(itemUiStart,itemUiEnd);
+assert.ok(itemUi.includes("itemPatchRequestKeysRef.current[itemId].payload!==editPayloadText"));
+assert.ok(itemUi.includes('headers: { "Idempotency-Key": editRequestKey }'));
+assert.ok(itemUi.indexOf("if(!await loadSession())")<itemUi.indexOf("delete itemPatchRequestKeysRef.current[itemId]"),"item patch key retained if refresh fails");
+const ledger=new Map();let audits=0;
+function simulate(op,key,payload){const serialized=JSON.stringify(payload),ledgerKey=op+":"+key,prior=ledger.get(ledgerKey);if(prior)return prior.payload===serialized?prior.response:{status:409};audits++;const response={status:200,body:payload};ledger.set(ledgerKey,{payload:serialized,response});return response;}
+const tripPayload={name:"New trip",shopping_date:"2026-12-02"};const tripFirst=simulate("trip","trip-key",tripPayload);assert.deepEqual(simulate("trip","trip-key",tripPayload),tripFirst);assert.equal(audits,1);assert.equal(simulate("trip","trip-key",{name:"Different",shopping_date:"2026-12-02"}).status,409);
+const itemPayload={product_name:"Rice",planned_quantity:2,unit:"kg"};const itemFirst=simulate("item","item-key",itemPayload);assert.deepEqual(simulate("item","item-key",itemPayload),itemFirst);assert.equal(audits,2);assert.equal(simulate("item","item-key",{product_name:"Rice",planned_quantity:3,unit:"kg"}).status,409);
+console.log("PASS: session and planned-item PATCH retry keys replay once, keep audit atomic, and reject conflicting key reuse.");

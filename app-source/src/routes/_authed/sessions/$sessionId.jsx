@@ -69,6 +69,8 @@ function SessionDetailPage() {
   const billLineSaveLockRefs = useRef({});
   const billDeleteKeysRef = useRef({});
   const itemDeleteRequestKeysRef = useRef({});
+  const sessionPatchRequestKeyRef = useRef(null);
+  const itemPatchRequestKeysRef = useRef({});
   const billLineDeleteKeysRef = useRef({});
   const billStatusRequestKeysRef = useRef({});
   const billLineEditRequestKeysRef = useRef({});
@@ -207,21 +209,27 @@ function SessionDetailPage() {
     event.preventDefault();
     if (!tripDate) return toast.error("Choose the shopping date.");
     setTripSaving(true);
+    const payloadText=JSON.stringify({name:tripName.trim(),shopping_date:tripDate});
+    if(!sessionPatchRequestKeyRef.current||sessionPatchRequestKeyRef.current.payload!==payloadText)sessionPatchRequestKeyRef.current={payload:payloadText,key:crypto.randomUUID()};
     try {
       await api(`/api/shopping/sessions/${sessionId}`, {
         method: "PATCH",
-        body: JSON.stringify({ name: tripName.trim(), shopping_date: tripDate }),
+        headers: { "Idempotency-Key": sessionPatchRequestKeyRef.current.key },
+        body: payloadText,
       });
+      if(!await loadSession()){
+        toast.warning("Trip details saved, but refresh failed. Retry to safely recover.");
+        return;
+      }
+      sessionPatchRequestKeyRef.current=null;
       toast.success("Trip details updated.");
       setEditingTrip(false);
-      await loadSession();
     } catch (cause) {
       toast.error(cause.message || "Could not update this trip.");
     } finally {
       setTripSaving(false);
     }
   };
-
   const deleteTrip = async () => {
     const confirmed = window.confirm("Delete this shopping trip and ALL saved trip data (lists, items, estimates, bills and history)? This cannot be undone. Uploaded files are retained and not physically deleted.");
 
@@ -715,11 +723,20 @@ function SessionDetailPage() {
     if (!itemEditDraft.product_name.trim()) return toast.error("Enter an item name.");
     if (!Number.isFinite(quantity) || quantity < 0) return toast.error("Enter a valid quantity.");
     setItemEditSaving(true);
+    const itemId=editingItemId;
+    const editPayload={product_name:itemEditDraft.product_name.trim(),planned_quantity:quantity,unit:itemEditDraft.unit.trim()||"pcs",brand:itemEditDraft.brand.trim(),pack_size:itemEditDraft.pack_size.trim(),notes:itemEditDraft.notes.trim()};
+    const editPayloadText=JSON.stringify(editPayload);
+    if(!itemPatchRequestKeysRef.current[itemId]||itemPatchRequestKeysRef.current[itemId].payload!==editPayloadText)itemPatchRequestKeysRef.current[itemId]={payload:editPayloadText,key:crypto.randomUUID()};
+    const editRequestKey=itemPatchRequestKeysRef.current[itemId].key;
     try {
-      await api(`/api/shopping/sessions/${sessionId}/items/${editingItemId}`, { method: "PATCH", body: JSON.stringify({ product_name: itemEditDraft.product_name.trim(), planned_quantity: quantity, unit: itemEditDraft.unit.trim() || "pcs", brand: itemEditDraft.brand.trim(), pack_size: itemEditDraft.pack_size.trim(), notes: itemEditDraft.notes.trim() }) });
+      await api(`/api/shopping/sessions/${sessionId}/items/${itemId}`, { method: "PATCH", headers: { "Idempotency-Key": editRequestKey }, body: editPayloadText });
+      if(!await loadSession()){
+        toast.warning("Item updated, but refresh failed. Retry to safely recover.");
+        return;
+      }
+      delete itemPatchRequestKeysRef.current[itemId];
       setEditingItemId("");
       toast.success("Item updated.");
-      await loadSession();
     } catch (cause) { toast.error(cause.message || "Could not update item."); }
     finally { setItemEditSaving(false); }
   };
