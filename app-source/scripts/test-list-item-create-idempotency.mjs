@@ -9,15 +9,15 @@ const markers=[["list",'if (subpath === "lists" && method === "POST") {', "const
 const routes=markers.map(([name,startMarker,endMarker])=>{const start=engine.indexOf(startMarker),end=engine.indexOf(endMarker,start);assert.ok(start>=0&&end>start,name+" route exists");return engine.slice(start,end);});
 const [list,lines,item]=routes;
 assert.ok(list.includes("An Idempotency-Key is required for source-list creation."));
-assert.ok(list.includes("source_list_create:"+String.fromCharCode(96)+"sessionId"+String.fromCharCode(96)));
+assert.ok(list.includes('source_list_create:"+sessionId'),"operation scoped to session");
 assert.ok(list.includes("INSERT INTO shopping_source_lists")&&list.includes("INSERT INTO shopping_audit_events")&&list.includes("INSERT INTO shopping_idempotency_keys")&&list.includes("await db.batch(stmts)"),"source-list creation and audit/key are atomic");
 assert.ok(list.includes("catch(error)")&&list.includes("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys"),"source-list concurrent requests recover winner");
 assert.ok(lines.includes("An Idempotency-Key is required for source-line creation."));
-assert.ok(lines.includes("source_lines_create:"+String.fromCharCode(96)+"sessionId:"+String.fromCharCode(96)+"listId"));
+assert.ok(lines.includes('source_lines_create:"+sessionId+":"+listId'),"source-line operation scoped to session and list");
 assert.ok(lines.includes("INSERT INTO shopping_source_lines")&&lines.includes("INSERT INTO shopping_audit_events")&&lines.includes("INSERT INTO shopping_idempotency_keys")&&lines.includes("await db.batch(statements)"),"source-line creation and audit/key are atomic");
 assert.ok(lines.includes("catch (error)")&&lines.includes("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys"),"source-line concurrent requests recover winner");
 assert.ok(item.includes("An Idempotency-Key is required for planned-item creation."));
-assert.ok(item.includes('("source_line:"+source.id)')||item.includes("source_line:"+String.fromCharCode(96)+"source.id"),"source-backed item creation has stable fallback key");
+assert.ok(item.includes('("source_line:"+source.id'),"source-backed item creation has stable fallback key");
 assert.ok(item.includes("INSERT INTO shopping_items")&&item.includes("INSERT INTO shopping_audit_events")&&item.includes("INSERT INTO shopping_idempotency_keys")&&item.includes("await db.batch(stmts)"),"item creation and audit/key are atomic");
 assert.ok(item.includes("catch(error)")&&item.includes("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys"),"item concurrent requests recover winner");
 const scannedStart=ui.indexOf("const saveScannedList = async");const scannedEnd=ui.indexOf("const saveList = async",scannedStart);const scannedUi=ui.slice(scannedStart,scannedEnd);

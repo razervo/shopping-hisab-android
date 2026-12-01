@@ -26,7 +26,7 @@ assert.ok(route.includes("winner.request_hash===requestHash?new Response(winner.
 assert.ok(route.includes("return json(responseBody,201)"));
 
 const createStart = ui.indexOf("const createSession = async");
-const createEnd = ui.indexOf("\\n  return (", createStart);
+const createEnd = ui.indexOf("return (", createStart);
 assert.ok(createStart >= 0 && createEnd > createStart, "UI create handler exists");
 const createUi = ui.slice(createStart, createEnd);
 assert.ok(createUi.includes("Shopping ${date}"), "UI mirrors optional-name default");
