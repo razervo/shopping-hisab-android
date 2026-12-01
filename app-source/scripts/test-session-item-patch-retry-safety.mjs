@@ -5,7 +5,6 @@ import { URL } from "node:url";
 
 const engine=await readFile(new URL("../src/lib/shopping-engine.server.js",import.meta.url),"utf8");
 const ui=await readFile(new URL("../src/routes/_authed/sessions/$sessionId.jsx",import.meta.url),"utf8");
-const tick=String.fromCharCode(96);
 const sessionStart=engine.indexOf("if (!subpath && method === \"PATCH\")");
 const sessionEnd=engine.indexOf('if (subpath === "lists" && method === "POST")',sessionStart);
 assert.ok(sessionStart>=0&&sessionEnd>sessionStart,"session PATCH route exists");
