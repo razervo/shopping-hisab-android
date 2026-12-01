@@ -58,6 +58,8 @@ jobs:
         run: npm run test:item-delete-idempotency
       - name: Test session and item PATCH retry safety
         run: npm run test:session-item-patch-retry-safety
+      - name: Test source-list and planned-item creation idempotency
+        run: npm run test:list-item-create-idempotency
       - name: Test safe populated-trip deletion
         run: python3 scripts/test-session-deletion.py
       - name: Test bill and bill-line deletion safety

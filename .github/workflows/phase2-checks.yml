@@ -32,6 +32,9 @@ jobs:
       - name: Run session and item PATCH retry-safety regression
         working-directory: app-source
         run: npm run test:session-item-patch-retry-safety
+      - name: Run source-list and planned-item create retry-safety regression
+        working-directory: app-source
+        run: npm run test:list-item-create-idempotency
       - name: Run Phase 3 integrity regression checks
         working-directory: app-source
         run: python scripts/test-bill-deletion.py

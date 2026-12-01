@@ -20,7 +20,8 @@
     "test:native-auth-security": "node --test src/lib/native-auth-security-config.test.js",
     "test:session-create-idempotency": "node scripts/test-session-create-idempotency.mjs",
     "test:item-delete-idempotency": "node scripts/test-item-delete-idempotency.mjs",
-    "test:session-item-patch-retry-safety": "node scripts/test-session-item-patch-retry-safety.mjs"
+    "test:session-item-patch-retry-safety": "node scripts/test-session-item-patch-retry-safety.mjs",
+    "test:list-item-create-idempotency": "node scripts/test-list-item-create-idempotency.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",

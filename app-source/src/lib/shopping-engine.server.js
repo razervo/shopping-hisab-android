@@ -266,7 +266,8 @@ if (subpath === "lists" && method === "POST") {
     const requestKey=text(request.headers.get("Idempotency-Key"),160);
     const operation="source_list_create:"+sessionId;
     const payload={source_type:body.source_type||"manual_entry",file_id:text(body.file_id,80)||null,original_file_uri:text(body.original_file_uri,1200)||null,source_metadata:body.source_metadata&&typeof body.source_metadata==="object"?body.source_metadata:{}};
-    const requestHash=requestKey?Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(payload))))).map(b=>b.toString(16).padStart(2,"0")).join(""):null;
+    if(!requestKey)return fail("An Idempotency-Key is required for source-list creation.",400);
+    const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(payload))))).map(b=>b.toString(16).padStart(2,"0")).join("");
     if(requestKey){
       const prior=await db.prepare("SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys WHERE user_id=? AND operation=? AND idempotency_key=?").bind(userId,operation,requestKey).first();
       if(prior)return prior.request_hash===requestHash?new Response(prior.response_json,{status:prior.response_status,headers}):fail("Idempotency key reused with different request data.",409);
@@ -304,6 +305,7 @@ if (subpath === "lists" && method === "POST") {
     const lines=Array.isArray(body.lines)?body.lines:[body];
     if (!lines.length || lines.length>200) return fail("Add between 1 and 200 source lines.");
     const requestKey=text(request.headers.get("Idempotency-Key"),160);
+    if(!requestKey)return fail("An Idempotency-Key is required for source-line creation.",400);
     const operation="source_lines_create:"+sessionId+":"+listId;
     const requestHash=requestKey?Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(body))))).map(b=>b.toString(16).padStart(2,"0")).join(""):null;
     if (requestKey) {
@@ -376,6 +378,7 @@ if (subpath === "lists" && method === "POST") {
       if (!source) return fail("Source line not found.",404);
     }
     const requestKey=text(request.headers.get("Idempotency-Key"),160)||(source?("source_line:"+source.id):null);
+    if(!requestKey)return fail("An Idempotency-Key is required for planned-item creation.",400);
     const operation="item_create:"+sessionId;
     const payload={product_name:name,normalized_name:text(body.normalized_name||name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," "),160).toLowerCase(),planned_quantity:quantity,unit:text(body.unit||"pcs",24),brand:text(body.brand,100),product_type:text(body.product_type||"unsure",40),pack_size:text(body.pack_size,60),notes:text(body.notes,1000),source_line_id:source?.id||null};
     const requestHash=requestKey?Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(payload))))).map(b=>b.toString(16).padStart(2,"0")).join(""):null;
