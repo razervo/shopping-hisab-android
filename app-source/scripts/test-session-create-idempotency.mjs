@@ -1,0 +1,67 @@
+import console from "node:console";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { URL } from "node:url";
+
+const engine = await readFile(new URL("../src/lib/shopping-engine.server.js", import.meta.url), "utf8");
+const ui = await readFile(new URL("../src/routes/_authed/sessions.index.jsx", import.meta.url), "utf8");
+const routeStart = engine.indexOf('if (path === "/sessions" && method === "POST")');
+const routeEnd = engine.indexOf("const sessionMatch =", routeStart);
+assert.ok(routeStart >= 0 && routeEnd > routeStart, "session creation route exists");
+const route = engine.slice(routeStart, routeEnd);
+const tick = String.fromCharCode(96);
+assert.match(route, /A valid shopping_date \\(YYYY-MM-DD\\) is required/);
+assert.ok(route.includes("const name=text(body.name,120)||" + tick + "Shopping ${shoppingDate}" + tick), "empty optional trip name gets a date-based default");
+assert.match(route, /An Idempotency-Key is required for shopping trip creation/);
+assert.match(route, /const operation="session_create"/);
+assert.match(route, /JSON\\.stringify\\(\\{name,shopping_date:shoppingDate\\}\\)/, "request hash includes the normalized name and date");
+assert.match(route, /SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys/);
+assert.ok(route.indexOf("const prior=") < route.indexOf("const sessionId=id()"), "replay check occurs before creating a new session");
+assert.match(route, /INSERT INTO shopping_sessions/);
+assert.match(route, /INSERT INTO shopping_audit_events/);
+assert.match(route, /INSERT INTO shopping_idempotency_keys/);
+assert.match(route, /await db\\.batch\\(stmts\\)/);
+assert.match(route, /catch\\(error\\).*SELECT request_hash,response_json,response_status FROM shopping_idempotency_keys/s, "concurrent same-key request looks up the winner");
+assert.match(route, /winner\\.request_hash===requestHash\\?new Response\\(winner\\.response_json,\\{status:winner\\.response_status,headers\\}\\):fail\\(/);
+assert.match(route, /return json\\(responseBody,201\\)/);
+
+const createStart = ui.indexOf("const createSession = async");
+const createEnd = ui.indexOf("\\n  return (", createStart);
+assert.ok(createStart >= 0 && createEnd > createStart, "UI create handler exists");
+const createUi = ui.slice(createStart, createEnd);
+assert.ok(createUi.includes("Shopping ${date}"), "UI mirrors the optional-name default");
+assert.match(createUi, /createSessionKeyRef\\.current\\.payload !== payloadText/);
+assert.match(createUi, /createSessionKeyRef\\.current = \\{ payload: payloadText, key: crypto\\.randomUUID\\(\\) \\}/);
+assert.match(createUi, /"Idempotency-Key": createSessionKeyRef\\.current\\.key/);
+assert.match(createUi, /body: payloadText/);
+assert.ok(createUi.indexOf("createSessionKeyRef.current = null") > createUi.indexOf("if (!response.ok)"), "UI clears retry key only after successful response");
+
+const sessions = [];
+const keys = new Map();
+let sequence = 0;
+function attempt(name, date, key) {
+  if (!key) return { status: 400 };
+  const normalizedName = name.trim() || `Shopping ${date}`;
+  const payload = JSON.stringify({ name: normalizedName, shopping_date: date });
+  const hash = createHash("sha256").update(payload).digest("hex");
+  const prior = keys.get(key);
+  if (prior) return prior.hash === hash ? prior.response : { status: 409 };
+  const id = `session-${++sequence}`;
+  const response = { status: 201, body: { id, session_id: id, name: normalizedName, shopping_date: date, status: "open" } };
+  sessions.push({ id, auditCount: 1 });
+  keys.set(key, { hash, response });
+  return response;
+}
+const first = attempt("", "2026-12-01", "key-1");
+assert.equal(first.status, 201);
+assert.equal(first.body.name, "Shopping 2026-12-01");
+assert.deepEqual(attempt("", "2026-12-01", "key-1"), first);
+assert.equal(sessions.length, 1);
+assert.equal(sessions[0].auditCount, 1);
+assert.equal(attempt("Changed name", "2026-12-01", "key-1").status, 409);
+assert.equal(attempt("", "2026-12-02", "key-1").status, 409);
+assert.equal(attempt("Next trip", "2026-12-02", "key-2").status, 201);
+assert.equal(sessions.length, 2);
+assert.equal(attempt("Trip without key", "2026-12-03", "").status, 400);
+console.log("PASS: trip creation requires payload-bound keys, replays without duplicates, rejects conflicting reuse, and supports optional names.");
