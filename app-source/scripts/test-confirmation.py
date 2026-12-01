@@ -58,6 +58,9 @@ assert "winner.request_hash===requestHash?new Response(winner.response_json,{sta
 assert "throw error;" in handler
 assert "confirmed<=0" in handler
 assert "A shopping trip cannot be completed with ₹0.00" in handler
+assert "bill_total_paise IS NULL" in handler
+assert "pending_bill_amounts" in handler
+assert "Resolve every included bill amount before confirming this session." in handler
 assert "WHERE EXISTS (" in handler[handler.index("INSERT INTO shopping_audit_events"):]
 assert "WHERE EXISTS (" in handler[handler.index("INSERT INTO shopping_idempotency_keys"):]
 
@@ -85,6 +88,15 @@ def confirm_attempt(confirmation_id, idem_key, confirmed_total_paise=1000):
     if unresolved:
         return None
 
+    pending_bill_amounts = db.execute(
+        """SELECT COUNT(*) FROM shopping_actual_bills
+           WHERE user_id=? AND session_id=? AND included_in_actual=1
+             AND bill_status NOT IN ('duplicate','void') AND bill_total_paise IS NULL""",
+        (user_id, session_id),
+    ).fetchone()[0]
+    if pending_bill_amounts:
+        return None
+
     totals = db.execute(
         """SELECT COALESCE(SUM(
              CASE WHEN included_in_actual=1 AND bill_status NOT IN ('duplicate','void')
@@ -99,7 +111,7 @@ def confirm_attempt(confirmation_id, idem_key, confirmed_total_paise=1000):
         "revision_number": 1,
         "calculated_total_paise": totals,
         "confirmed_total_paise": totals,
-        "pending_bill_amounts": 0,
+        "pending_bill_amounts": pending_bill_amounts,
         "pending_items": [],
         "confirmed_at": timestamp,
     })
@@ -190,6 +202,32 @@ db.execute(
      "2026-11-22T14:00:40Z", "2026-11-22T14:00:40Z"),
 )
 
+# A verified included bill with no total must block final confirmation.
+db.execute(
+    """INSERT INTO shopping_actual_bills
+       (id,user_id,session_id,shop_name,purchase_date,receipt_number,
+        bill_total_paise,bill_status,included_in_actual,uploaded_at,updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+    ("bill-missing-total", "u1", "session-confirm", "QA Store", "2026-11-22",
+     "QA-2", None, "verified", 1,
+     "2026-11-22T14:00:45Z", "2026-11-22T14:00:45Z"),
+)
+db.execute(
+    """INSERT INTO shopping_actual_bills
+       (id,user_id,session_id,shop_name,purchase_date,receipt_number,
+        bill_total_paise,bill_status,included_in_actual,uploaded_at,updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+    ("bill-void-null", "u1", "session-confirm", "QA Store", "2026-11-22",
+     "QA-3", None, "void", 0,
+     "2026-11-22T14:00:46Z", "2026-11-22T14:00:46Z"),
+)
+assert confirm_attempt("confirmation-pending-total", "qa-key-pending-total") is None
+assert db.execute("SELECT status FROM shopping_sessions WHERE id='session-confirm'").fetchone()[0] == "open"
+assert db.execute("SELECT COUNT(*) FROM shopping_expense_confirmations WHERE session_id='session-confirm'").fetchone()[0] == 0
+assert db.execute("SELECT COUNT(*) FROM shopping_audit_events WHERE session_id='session-confirm' AND event_type='expense_confirmed'").fetchone()[0] == 0
+assert db.execute("SELECT COUNT(*) FROM shopping_idempotency_keys WHERE session_id='session-confirm'").fetchone()[0] == 0
+db.execute("DELETE FROM shopping_actual_bills WHERE id='bill-missing-total'")
+
 # The first request confirms only the verified bill amount (₹10), excluding
 # the duplicate bill (₹25), and writes one confirmation/audit/idempotency record.
 assert confirm_attempt("confirmation-1", "qa-key-1") == 1
@@ -233,4 +271,4 @@ assert db.execute(
 
 violations = db.execute("PRAGMA foreign_key_check").fetchall()
 assert not violations, f"Foreign key violations: {violations}"
-print("Confirmation checks passed: unresolved bills block finalization, duplicate bills are excluded, and retries cannot duplicate snapshots/audit/idempotency rows.")
+print("Confirmation checks passed: unresolved and missing-total bills block finalization, duplicate/void bills are excluded, and retries cannot duplicate snapshots/audit/idempotency rows.")
