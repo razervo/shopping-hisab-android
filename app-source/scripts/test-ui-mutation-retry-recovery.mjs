@@ -30,10 +30,13 @@ afterRefresh(undo, "setUndoItem(null)", "Undo restore");
 
 const estimate = section("const saveEstimate = async", "const saveBill = async");
 afterRefresh(estimate, "estimateRequestKeyRef.current = null", "Estimate save");
+assert.ok(estimate.includes("estimateRequestKeyRef.current.payload !== estimatePayloadText"), "estimate retry payload is checked");
+assert.ok(estimate.includes("Retry the same prices before changing this estimate"), "an unresolved estimate cannot silently create another version");
 
 const bill = section("const saveBill = async", "const handleUploadedBill");
 afterRefresh(bill, "billRequestKeyRef.current = null", "Manual bill save");
-assert.ok(bill.includes("billRequestKeyRef.current.payload !== billPayloadText"), "manual bill key is payload-bound");
+assert.ok(bill.includes("billRequestKeyRef.current.payload !== billPayloadText"), "manual bill retry payload is checked");
+assert.ok(bill.includes("Retry the same shop, date and total before changing this bill"), "an unresolved manual bill cannot silently create a duplicate");
 
 const upload = section("const saveUploadedBill = async", "const updateBillStatus");
 afterRefresh(upload, "uploadedBillCreateKeyRef.current = null", "Uploaded bill save");

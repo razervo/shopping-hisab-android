@@ -61,8 +61,11 @@ function SessionsPage() {
     setCreating(true);
     try {
       const payloadText = JSON.stringify({ name: name.trim() || `Shopping ${date}`, shopping_date: date });
-      if (!createSessionKeyRef.current || createSessionKeyRef.current.payload !== payloadText) {
+      if (!createSessionKeyRef.current) {
         createSessionKeyRef.current = { payload: payloadText, key: crypto.randomUUID() };
+      } else if (createSessionKeyRef.current.payload !== payloadText) {
+        toast.warning("Trip creation is unresolved. Retry with the same name and date before changing it.");
+        return;
       }
       const response = await fetch("/api/shopping/sessions", {
         method: "POST",

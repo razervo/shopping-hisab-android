@@ -313,8 +313,11 @@ function SessionDetailPage() {
       const calculationSource = sources.size > 1 ? "mixed" : (sources.values().next().value || "manual");
       const estimatePayload = { calculation_source: calculationSource, notes: calculationSource === "manual" ? "Manually entered by user" : "AI market estimates reviewed by user; manual entries retained where applicable", lines };
       const estimatePayloadText = JSON.stringify(estimatePayload);
-      if (!estimateRequestKeyRef.current || estimateRequestKeyRef.current.payload !== estimatePayloadText) {
+      if (!estimateRequestKeyRef.current) {
         estimateRequestKeyRef.current = { payload: estimatePayloadText, key: crypto.randomUUID() };
+      } else if (estimateRequestKeyRef.current.payload !== estimatePayloadText) {
+        toast.warning("The previous estimate save is unresolved. Retry the same prices before changing this estimate.");
+        return;
       }
       await api("/api/shopping/sessions/" + sessionId + "/estimates", {
         method: "POST",
@@ -405,8 +408,11 @@ function SessionDetailPage() {
         original_ocr: { entry_method: "manual" },
       };
       const billPayloadText = JSON.stringify(billPayload);
-      if (!billRequestKeyRef.current || billRequestKeyRef.current.payload !== billPayloadText) {
+      if (!billRequestKeyRef.current) {
         billRequestKeyRef.current = { payload: billPayloadText, key: crypto.randomUUID() };
+      } else if (billRequestKeyRef.current.payload !== billPayloadText) {
+        toast.warning("The previous bill save is unresolved. Retry the same shop, date and total before changing this bill.");
+        return;
       }
       const savedBill = await api(`/api/shopping/sessions/${sessionId}/bills`, {
         method: "POST",
