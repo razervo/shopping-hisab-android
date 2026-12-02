@@ -4,7 +4,6 @@ import { ArrowRight, CalendarDays, PlayCircle, ReceiptText, ShoppingBag } from "
 import { RecentRecords } from "@/components/dashboard/RecentRecords";
 import { useOverview } from "@/components/dashboard/useOverview";
 import { inr, inrPaise } from "@/lib/format";
-import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authed/")({
   head: () => ({ meta: [{ title: "Home · Shopping Hisab" }] }),
