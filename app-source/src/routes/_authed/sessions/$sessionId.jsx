@@ -503,7 +503,7 @@ function SessionDetailPage() {
     try {
       let billId = uploadedBillId;
       const fileMatch = /^cf-file:([a-f0-9-]{36})$/i.exec(uploadedBillFileUri);
-      const shopKey = uploadedBillShop.trim().toLowerCase().replace(/\\s+/g, " ");
+      const shopKey = uploadedBillShop.trim().toLowerCase().replace(/\s+/g, " ");
       const duplicateFingerprint = [shopKey, uploadedBillDate, Math.round(totalRupees * 100)].join("|").slice(0, 200);
       const billPayload = {
         shop_name: uploadedBillShop.trim(),
