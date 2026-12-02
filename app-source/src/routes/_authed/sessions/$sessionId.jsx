@@ -518,9 +518,12 @@ function SessionDetailPage() {
       const billPayloadText = JSON.stringify(billPayload);
       if (!billId) {
         let createRequest = uploadedBillCreateKeyRef.current;
-        if (!createRequest || createRequest.payload !== billPayloadText) {
+        if (!createRequest) {
           createRequest = { payload: billPayloadText, key: crypto.randomUUID() };
           uploadedBillCreateKeyRef.current = createRequest;
+        } else if (createRequest.payload !== billPayloadText) {
+          toast.warning("The receipt save is unresolved. Retry with the same shop, date and total before changing its details.");
+          return;
         }
         const bill = await api(`/api/shopping/sessions/${sessionId}/bills`, {
           method: "POST",
@@ -563,15 +566,15 @@ function SessionDetailPage() {
         })) };
         const linePayloadText = JSON.stringify(linePayload);
         let lineRequest = uploadedBillLinesKeyRef.current;
-        if (!lineRequest || lineRequest.payload !== linePayloadText) {
-          let lineRequestKey = crypto.randomUUID();
-          if (fileMatch?.[1]) {
-            const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(linePayloadText));
-            const linePayloadHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, 32);
-            lineRequestKey = `uploaded-file-lines:${fileMatch[1]}:${linePayloadHash}`;
-          }
-          lineRequest = { payload: linePayloadText, key: lineRequestKey };
+        if (!lineRequest) {
+          lineRequest = {
+            payload: linePayloadText,
+            key: fileMatch?.[1] ? `uploaded-file-lines:${fileMatch[1]}` : crypto.randomUUID(),
+          };
           uploadedBillLinesKeyRef.current = lineRequest;
+        } else if (lineRequest.payload !== linePayloadText) {
+          toast.warning("Receipt items are awaiting confirmation. Retry the unchanged items before editing them.");
+          return;
         }
         await api(`/api/shopping/sessions/${sessionId}/bills/${billId}/lines`, {
           method: "POST",
@@ -632,9 +635,12 @@ function SessionDetailPage() {
         original_ocr: { entry_method: "manual" },
       }] });
       let lineRequest = billLineRequestKeysRef.current[billId];
-      if (!lineRequest || lineRequest.payload !== linePayloadText) {
+      if (!lineRequest) {
         lineRequest = { payload: linePayloadText, key: crypto.randomUUID() };
         billLineRequestKeysRef.current[billId] = lineRequest;
+      } else if (lineRequest.payload !== linePayloadText) {
+        toast.warning("The previous bill-item save is unresolved. Retry the same item or reload bill details before changing it.");
+        return;
       }
       await api(`/api/shopping/sessions/${sessionId}/bills/${billId}/lines`, {
         method: "POST",
