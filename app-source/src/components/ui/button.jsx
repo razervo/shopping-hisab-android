@@ -30,8 +30,8 @@ const buttonVariants = cva(
         lg: "h-12 rounded-xl px-7 text-base",
         xl: "h-14 rounded-2xl px-8 text-lg",
         icon: "h-11 w-11",
-        icon-sm: "h-9 w-9",
-        icon-lg: "h-12 w-12",
+        "icon-sm": "h-9 w-9",
+        "icon-lg": "h-12 w-12",
       },
       fullWidth: {
         true: "w-full",
