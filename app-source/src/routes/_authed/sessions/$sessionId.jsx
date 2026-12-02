@@ -55,6 +55,7 @@ function SessionDetailPage() {
   const billLineRequestKeysRef = useRef({});
   const billLineDeleteRequestKeysRef = useRef({});
   const uploadedBillCreateKeyRef = useRef(null);
+  const uploadedBillPatchKeyRef = useRef(null);
   const uploadedBillLinesKeyRef = useRef(null);
   const scannedSourceLinesKeyRef = useRef(null);
   const manualSourceLinesKeyRef = useRef(null);
@@ -501,50 +502,81 @@ function SessionDetailPage() {
     setUploadedBillSaving(true);
     try {
       let billId = uploadedBillId;
+      const fileMatch = /^cf-file:([a-f0-9-]{36})$/i.exec(uploadedBillFileUri);
+      const shopKey = uploadedBillShop.trim().toLowerCase().replace(/\\s+/g, " ");
+      const duplicateFingerprint = [shopKey, uploadedBillDate, Math.round(totalRupees * 100)].join("|").slice(0, 200);
+      const billPayload = {
+        shop_name: uploadedBillShop.trim(),
+        purchase_date: uploadedBillDate || null,
+        bill_total_paise: Math.round(totalRupees * 100),
+        file_id: fileMatch?.[1] || null,
+        original_file_uri: uploadedBillFileUri || null,
+        duplicate_fingerprint: duplicateFingerprint,
+        bill_status: "needs_review",
+        original_ocr: { entry_method: "existing_bill_uploader", draft: uploadedBillDraft },
+      };
+      const billPayloadText = JSON.stringify(billPayload);
       if (!billId) {
-        const fileMatch = /^cf-file:([a-f0-9-]{36})$/i.exec(uploadedBillFileUri);
-        const shopKey = uploadedBillShop.trim().toLowerCase().replace(/\s+/g, " ");
-        const duplicateFingerprint = [shopKey, uploadedBillDate, Math.round(totalRupees * 100)].join("|").slice(0, 200);
+        let createRequest = uploadedBillCreateKeyRef.current;
+        if (!createRequest || createRequest.payload !== billPayloadText) {
+          createRequest = { payload: billPayloadText, key: crypto.randomUUID() };
+          uploadedBillCreateKeyRef.current = createRequest;
+        }
         const bill = await api(`/api/shopping/sessions/${sessionId}/bills`, {
           method: "POST",
-          headers: { "Idempotency-Key": uploadedBillCreateKeyRef.current || (uploadedBillCreateKeyRef.current = crypto.randomUUID()) },
-          body: JSON.stringify({
-            shop_name: uploadedBillShop.trim(),
-            purchase_date: uploadedBillDate || null,
-            bill_total_paise: Math.round(totalRupees * 100),
-            file_id: fileMatch?.[1] || null,
-            original_file_uri: uploadedBillFileUri || null,
-            duplicate_fingerprint: duplicateFingerprint,
-            bill_status: "needs_review",
-            original_ocr: { entry_method: "existing_bill_uploader", draft: uploadedBillDraft },
-          }),
+          headers: { "Idempotency-Key": createRequest.key },
+          body: billPayloadText,
         });
         billId = bill.id;
         setUploadedBillId(billId);
-      } else {
-        await api(`/api/shopping/sessions/${sessionId}/bills/${billId}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            shop_name: uploadedBillShop.trim(),
-            purchase_date: uploadedBillDate || null,
-            bill_total_paise: Math.round(totalRupees * 100),
-          }),
-        });
       }
+
+      // Always PATCH the editable header after resolving the bill ID. This also
+      // repairs a header when POST recovered an existing bill by file_id.
+      const billPatchPayload = {
+        shop_name: uploadedBillShop.trim(),
+        purchase_date: uploadedBillDate || null,
+        bill_total_paise: Math.round(totalRupees * 100),
+      };
+      const billPatchPayloadText = JSON.stringify(billPatchPayload);
+      let patchRequest = uploadedBillPatchKeyRef.current;
+      if (!patchRequest || patchRequest.payload !== billPatchPayloadText) {
+        patchRequest = { payload: billPatchPayloadText, key: crypto.randomUUID() };
+        uploadedBillPatchKeyRef.current = patchRequest;
+      }
+      await api(`/api/shopping/sessions/${sessionId}/bills/${billId}`, {
+        method: "PATCH",
+        headers: { "Idempotency-Key": patchRequest.key },
+        body: billPatchPayloadText,
+      });
+
       if (lines.length) {
+        const linePayload = { lines: lines.map((line) => ({
+          product_name: line.product_name,
+          quantity: line.quantity,
+          unit: line.unit,
+          line_amount_paise: line.amountRupees === null ? null : Math.round(line.amountRupees * 100),
+          shopping_item_id: line.shopping_item_id || null,
+          is_extra: !line.shopping_item_id,
+          match_method: line.shopping_item_id ? "confirmed" : "extra",
+          original_ocr: line.original || {},
+        })) };
+        const linePayloadText = JSON.stringify(linePayload);
+        let lineRequest = uploadedBillLinesKeyRef.current;
+        if (!lineRequest || lineRequest.payload !== linePayloadText) {
+          let lineRequestKey = crypto.randomUUID();
+          if (fileMatch?.[1]) {
+            const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(linePayloadText));
+            const linePayloadHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, 32);
+            lineRequestKey = `uploaded-file-lines:${fileMatch[1]}:${linePayloadHash}`;
+          }
+          lineRequest = { payload: linePayloadText, key: lineRequestKey };
+          uploadedBillLinesKeyRef.current = lineRequest;
+        }
         await api(`/api/shopping/sessions/${sessionId}/bills/${billId}/lines`, {
           method: "POST",
-          headers: { "Idempotency-Key": uploadedBillLinesKeyRef.current || (uploadedBillLinesKeyRef.current = (() => { const fileMatch = /^cf-file:([a-f0-9-]{36})$/i.exec(uploadedBillFileUri); return fileMatch ? `uploaded-file-lines:${fileMatch[1]}` : crypto.randomUUID(); })()) },
-          body: JSON.stringify({ lines: lines.map((line) => ({
-            product_name: line.product_name,
-            quantity: line.quantity,
-            unit: line.unit,
-            line_amount_paise: line.amountRupees === null ? null : Math.round(line.amountRupees * 100),
-            shopping_item_id: line.shopping_item_id || null,
-            is_extra: !line.shopping_item_id,
-            match_method: line.shopping_item_id ? "confirmed" : "extra",
-            original_ocr: line.original || {},
-          })) }),
+          headers: { "Idempotency-Key": lineRequest.key },
+          body: linePayloadText,
         });
       }
       if (!await loadSession()) {
@@ -552,6 +584,7 @@ function SessionDetailPage() {
         return;
       }
       uploadedBillCreateKeyRef.current = null;
+      uploadedBillPatchKeyRef.current = null;
       uploadedBillLinesKeyRef.current = null;
       setUploadedBillDraft(null);
       setUploadedBillId("");
@@ -588,19 +621,25 @@ function SessionDetailPage() {
     billLineSaveLockRefs.current[billId] = true;
     setBillLineSaving(billId);
     try {
+      const linePayloadText = JSON.stringify({ lines: [{
+        product_name: line.product_name.trim(),
+        quantity,
+        unit: line.unit.trim() || "pcs",
+        line_amount_paise: amountRupees === null ? null : Math.round(amountRupees * 100),
+        shopping_item_id: line.shopping_item_id || null,
+        is_extra: !line.shopping_item_id,
+        match_method: line.shopping_item_id ? "confirmed" : "extra",
+        original_ocr: { entry_method: "manual" },
+      }] });
+      let lineRequest = billLineRequestKeysRef.current[billId];
+      if (!lineRequest || lineRequest.payload !== linePayloadText) {
+        lineRequest = { payload: linePayloadText, key: crypto.randomUUID() };
+        billLineRequestKeysRef.current[billId] = lineRequest;
+      }
       await api(`/api/shopping/sessions/${sessionId}/bills/${billId}/lines`, {
         method: "POST",
-        headers: { "Idempotency-Key": billLineRequestKeysRef.current[billId] || (billLineRequestKeysRef.current[billId] = crypto.randomUUID()) },
-        body: JSON.stringify({ lines: [{
-          product_name: line.product_name.trim(),
-          quantity,
-          unit: line.unit.trim() || "pcs",
-          line_amount_paise: amountRupees === null ? null : Math.round(amountRupees * 100),
-          shopping_item_id: line.shopping_item_id || null,
-          is_extra: !line.shopping_item_id,
-          match_method: line.shopping_item_id ? "confirmed" : "extra",
-          original_ocr: { entry_method: "manual" },
-        }] }),
+        headers: { "Idempotency-Key": lineRequest.key },
+        body: linePayloadText,
       });
       const details = await api(`/api/shopping/sessions/${sessionId}/bills/${billId}`);
       setBillLineDetails((current) => ({ ...current, [billId]: details.purchase_lines || [] }));
