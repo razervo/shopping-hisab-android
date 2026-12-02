@@ -61,39 +61,38 @@ export default {
   				foreground: 'hsl(var(--info-foreground))',
   				light: 'hsl(var(--info-light))'
   			},
-  			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
-  			ring: 'hsl(var(--ring))',
-  			chart: {
-  				'1': 'hsl(var(--chart-1))',
-  				'2': 'hsl(var(--chart-2))',
-  				'3': 'hsl(var(--chart-3))',
-  				'4': 'hsl(var(--chart-4))',
-  				'5': 'hsl(var(--chart-5))'
-  			},
-  			sidebar: {
-  				DEFAULT: 'hsl(var(--sidebar-background))',
-  				foreground: 'hsl(var(--sidebar-foreground))',
-  				primary: 'hsl(var(--sidebar-primary))',
-  				'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
-  				accent: 'hsl(var(--sidebar-accent))',
-  				'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
-  				border: 'hsl(var(--sidebar-border))',
-  				ring: 'hsl(var(--sidebar-ring))'
-  			},
-  			// New semantic tokens
-  			surface: {
-  				page: 'hsl(var(--bg-page))',
-  				DEFAULT: 'hsl(var(--bg-surface))',
-  				elevated: 'hsl(var(--bg-surface-elevated))',
-  				subtle: 'hsl(var(--bg-subtle))',
-  				muted: 'hsl(var(--bg-muted))'
-  			},
-  			border: {
-  				DEFAULT: 'hsl(var(--border-default))',
-  				strong: 'hsl(var(--border-strong))',
-  				focus: 'hsl(var(--border-focus))'
-  			},
+	  			ring: 'hsl(var(--ring))',
+	  			chart: {
+	  				'1': 'hsl(var(--chart-1))',
+	  				'2': 'hsl(var(--chart-2))',
+	  				'3': 'hsl(var(--chart-3))',
+	  				'4': 'hsl(var(--chart-4))',
+	  				'5': 'hsl(var(--chart-5))'
+	  			},
+	  			sidebar: {
+	  				DEFAULT: 'hsl(var(--sidebar-background))',
+	  				foreground: 'hsl(var(--sidebar-foreground))',
+	  				primary: 'hsl(var(--sidebar-primary))',
+	  				'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
+	  				accent: 'hsl(var(--sidebar-accent))',
+	  				'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
+	  				border: 'hsl(var(--sidebar-border))',
+	  				ring: 'hsl(var(--sidebar-ring))'
+	  			},
+	  			// New semantic tokens
+	  			surface: {
+	  				page: 'hsl(var(--bg-page))',
+	  				DEFAULT: 'hsl(var(--bg-surface))',
+	  				elevated: 'hsl(var(--bg-surface-elevated))',
+	  				subtle: 'hsl(var(--bg-subtle))',
+	  				muted: 'hsl(var(--bg-muted))'
+	  			},
+	  			border: {
+	  				DEFAULT: 'hsl(var(--border-default))',
+	  				strong: 'hsl(var(--border-strong))',
+	  				focus: 'hsl(var(--border-focus))'
+	  			},
   			text: {
   				primary: 'hsl(var(--text-primary))',
   				secondary: 'hsl(var(--text-secondary))',
