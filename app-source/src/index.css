@@ -30,6 +30,7 @@
     --destructive-light: 0 84% 93%;       /* #FEF2F2 - red 100 */
     --success: 142 76% 36%;               /* #16A34A - green 600 */
     --success-foreground: 0 0% 100%;
+    --success-hover: 142 76% 32%;
     --success-light: 142 76% 93%;         /* #DCFCE7 - green 100 */
     --warning: 45 93% 47%;                /* #EAB308 - yellow 500 */
     --warning-foreground: 222 47% 11%;
@@ -88,6 +89,7 @@
     --destructive-light: 0 84% 15%;
     --success: 142 76% 42%;
     --success-foreground: 222 47% 8%;
+    --success-hover: 142 76% 46%;
     --success-light: 142 76% 15%;
     --warning: 45 93% 52%;
     --warning-foreground: 222 47% 8%;
