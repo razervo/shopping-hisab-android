@@ -69,18 +69,18 @@ function sectionFrom(source, startMarker, endMarker) {
 }
 
 const uploadedBillPatch = upload.slice(upload.indexOf("const billPatchPayload ="), upload.indexOf("if (lines.length)"));
-assert.ok(uploadedBillPatch.includes("uploadedBillPatchKeyRef.current.payload !== billPatchPayloadText"), "uploaded bill PATCH key is payload-bound");
+assert.ok(uploadedBillPatch.includes("patchRequest.payload !== billPatchPayloadText"), "uploaded bill PATCH key is payload-bound");
 assert.ok(uploadedBillPatch.includes('"Idempotency-Key": patchRequest.key'), "uploaded bill PATCH sends the required idempotency key");
 assert.ok(uploadedBillPatch.includes("body: billPatchPayloadText"), "uploaded bill PATCH retries the same serialized payload");
 afterRefresh(upload, "uploadedBillPatchKeyRef.current = null", "Uploaded bill PATCH");
-assert.ok(upload.includes("uploadedBillLinesKeyRef.current.payload !== linePayloadText"), "uploaded bill-line payload changes are blocked while the prior request is unresolved");
+assert.ok(upload.includes("lineRequest.payload !== linePayloadText"), "uploaded bill-line payload changes are blocked while the prior request is unresolved");
 assert.ok(upload.includes("uploaded-file-lines:${fileMatch[1]}"), "uploaded bill-line retry key is stable for the same uploaded file");
 assert.ok(upload.includes("Retry the unchanged items before editing them"), "uploaded bill-line conflicts cannot silently create duplicate rows");
 assert.ok(upload.includes("createRequest.payload !== billPayloadText"), "uploaded bill creation cannot rotate its key after an uncertain response");
 assert.ok(upload.includes("Retry with the same shop, date and total"), "uploaded bill creation requires same-payload recovery");
 
 const billLineAdd = section("const saveBillLine = async", "const updateBillStatus");
-assert.ok(billLineAdd.includes("billLineRequestKeysRef.current[billId].payload !== linePayloadText"), "manual bill-line payload changes are blocked while the prior request is unresolved");
+assert.ok(billLineAdd.includes("lineRequest.payload !== linePayloadText"), "manual bill-line payload changes are blocked while the prior request is unresolved");
 assert.ok(billLineAdd.includes("The previous bill-item save is unresolved"), "manual bill-line retry cannot silently create a duplicate row");
 assert.ok(billLineAdd.includes('"Idempotency-Key": lineRequest.key'), "manual bill-line creation sends its saved key");
 assert.ok(billLineAdd.indexOf("const details = await api") < billLineAdd.indexOf("delete billLineRequestKeysRef.current[billId]"), "manual bill-line key survives until the saved lines can be read back");
@@ -93,4 +93,4 @@ const firstPayloadKey = keyForUnresolvedPayload(null, '{"lines":[{"product_name"
 assert.equal(keyForUnresolvedPayload(firstPayloadKey, '{"lines":[{"product_name":"Rice"}]}', "key-2").key, "key-1");
 assert.equal(keyForUnresolvedPayload(firstPayloadKey, '{"lines":[{"product_name":"Oil"}]}', "key-2"), null);
 
-console.log("PASS: mutation keys survive refresh failures; uploaded bill PATCH and bill-line create retries are payload-bound.");
+console.log("PASS: mutation keys survive refresh failures; uploaded bill PATCH is keyed and bill-line retries cannot duplicate unresolved writes.");
