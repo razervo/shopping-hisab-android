@@ -13,6 +13,7 @@ export function StyledConfirmModal({
   onConfirm,
   onCancel,
   className,
+  glass = false,
 }) {
   useEffect(() => {
     if (!open) return;
@@ -24,17 +25,19 @@ export function StyledConfirmModal({
   if (!open) return null;
 
   const variantStyles = {
-    destructive: "bg-destructive text-destructive-foreground hover:bg-destructive-hover hover:shadow-md",
-    primary: "bg-primary text-primary-foreground hover:bg-primary-hover hover:shadow-md",
-    accent: "bg-accent text-accent-foreground hover:bg-accent-hover hover:shadow-md",
-    success: "bg-success text-success-foreground hover:bg-success/90 hover:shadow-md",
+    destructive: "btn btn-destructive",
+    primary: "btn btn-primary",
+    accent: "btn btn-accent",
+    success: "btn btn-success",
+    "gradient-primary": "btn btn-gradient-primary",
+    "gradient-accent": "btn btn-gradient-accent",
   };
 
-  const cancelStyles = "flex-1 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm font-semibold text-foreground transition-all hover:bg-secondary hover:shadow-sm";
+  const cancelStyles = "btn btn-outline";
 
   return (
     <div
-      className={cn("fixed inset-0 z-[80] flex items-center justify-center bg-black/45 px-4 animate-fade-in", className)}
+      className={cn("fixed inset-0 z-modal-backdrop flex items-center justify-center px-4 animate-fade-in", className)}
       role="presentation"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel?.(); }}
     >
@@ -43,30 +46,35 @@ export function StyledConfirmModal({
         aria-modal="true"
         aria-labelledby="styled-confirm-title"
         aria-describedby="styled-confirm-description"
-        className="w-full max-w-sm rounded-2xl border border-border/60 bg-card p-5 shadow-2xl animate-scale-in"
+        className={cn(
+          "w-full max-w-sm rounded-modal p-6 animate-scale-in",
+          glass
+            ? "bg-glass-strong backdrop-blur-glass-lg border-glass-strong shadow-glass-lg"
+            : "bg-surface border-border-default shadow-elevation-6"
+        )}
       >
         <div className="flex items-start justify-between">
-          <h2 id="styled-confirm-title" className="text-[16px] font-extrabold text-foreground flex-1 pr-2">
+          <h2 id="styled-confirm-title" className="text-lg font-bold text-text-primary flex-1 pr-2">
             {title}
           </h2>
           <button
             type="button"
             onClick={onCancel}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground shrink-0"
+            className="icon-button touch-target"
             aria-label="Close"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
-        <p id="styled-confirm-description" className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
+        <p id="styled-confirm-description" className="mt-4 text-base text-text-secondary leading-relaxed">
           {description}
         </p>
-        <div className="mt-5 flex gap-3">
+        <div className="mt-6 flex gap-3">
           {showCancel ? (
             <button
               type="button"
               onClick={onCancel}
-              className={cancelStyles}
+              className={cn(cancelStyles, "flex-1")}
             >
               {cancelLabel}
             </button>
@@ -74,7 +82,7 @@ export function StyledConfirmModal({
           <button
             type="button"
             onClick={onConfirm}
-            className={`flex-1 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${variantStyles[variant] || variantStyles.destructive}`}
+            className={cn(variantStyles[variant] || variantStyles.destructive, "flex-1")}
           >
             {confirmLabel}
           </button>

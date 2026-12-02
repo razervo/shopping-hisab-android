@@ -63,48 +63,48 @@ export function AppShell() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-bg-page">
       {profileComplete ? <DrivePermissionCheck userId={user?.id} /> : null}
-      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-5">
-          <Link to="/" className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <ShoppingBasket className="h-[18px] w-[18px]" strokeWidth={2.2} />
+      <header className="sticky top-0 z-navbar glass-strong border-b border-glass">
+        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4 sm:px-5">
+          <Link to="/" className="flex items-center gap-3 group">
+            <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-primary shadow-elevation-primary-1 group-hover:shadow-elevation-primary-2 group-hover:-translate-y-0.5 transition-all duration-normal ease-out">
+              <ShoppingBasket className="h-5 w-5 text-white" strokeWidth={2.5} />
             </span>
-            <span className="leading-tight">
-              <span className="block text-[15px] font-extrabold tracking-tight text-foreground">Shopping Hisab</span>
-              <span className="block text-[11px] font-medium text-muted-foreground">
+            <span className="leading-tight hidden sm:block">
+              <span className="block text-lg font-extrabold tracking-tight text-text-primary">Shopping Hisab</span>
+              <span className="block text-xs font-medium text-text-tertiary">
                 Your shopping companion
               </span>
             </span>
           </Link>
-          <div className="flex items-center gap-1">
-            {firstName ? (
-              <span className="hidden text-xs font-semibold text-muted-foreground sm:block">
+          <div className="flex items-center gap-2">
+            {firstName && (
+              <span className="hidden sm:block text-sm font-semibold text-text-secondary px-3 py-1.5 rounded-full bg-subtle">
                 {firstName}
               </span>
-            ) : null}
+            )}
             <Link
               to="/profile"
               aria-label="Open your profile"
+              className="icon-button touch-target-md"
               title="Profile"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-border/60 bg-card text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
             >
-              <UserRound className="h-4 w-4" />
+              <UserRound className="h-5 w-5" />
             </Link>
             <button
               type="button"
               onClick={handleLogout}
               aria-label="Sign out"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              className="icon-button touch-target-md"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-5 w-5" />
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pb-44 pt-8 sm:px-5">
+      <main className="mx-auto max-w-2xl px-4 pb-44 pt-6 sm:px-5">
         <Outlet />
       </main>
 

@@ -2,19 +2,68 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-const Input = React.forwardRef(({ className, type, ...props }, ref) => {
-  return (
-    <input
-      type={type}
-      className={cn(
-        "flex h-11 w-full rounded-xl border border-input bg-background px-4 py-2.5 text-base shadow-sm transition-all placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-        className
-      )}
-      ref={ref}
-      {...props}
-    />
-  );
-})
+const Input = React.forwardRef(({ className, type, error, ...props }, ref) => (
+  <input
+    type={type}
+    className={cn(
+      "input touch-target",
+      "aria-invalid:border-error aria-invalid:focus:ring-error/20",
+      className
+    )}
+    ref={ref}
+    aria-invalid={error ? "true" : "false"}
+    {...props}
+  />
+))
 Input.displayName = "Input"
 
-export { Input }
+const Textarea = React.forwardRef(({ className, ...props }, ref) => (
+  <textarea
+    className={cn("input textarea", className)}
+    ref={ref}
+    {...props}
+  />
+))
+Textarea.displayName = "Textarea"
+
+const Select = React.forwardRef(({ className, ...props }, ref) => (
+  <select
+    className={cn("input select", className)}
+    ref={ref}
+    {...props}
+  />
+))
+Select.displayName = "Select"
+
+const Label = React.forwardRef(({ className, ...props }, ref) => (
+  <label
+    className={cn("label", className)}
+    ref={ref}
+    {...props}
+  />
+))
+Label.displayName = "Label"
+
+const HelperText = React.forwardRef(({ className, error, ...props }, ref) => (
+  <p
+    className={cn("helper-text", error && "helper-text-error", className)}
+    ref={ref}
+    {...props}
+  />
+))
+HelperText.displayName = "HelperText"
+
+const InputWrapper = React.forwardRef(({ className, children, icon, trailingIcon, ...props }, ref) => (
+  <div ref={ref} className={cn("input-wrapper", className)} {...props}>
+    {icon && <span className="input-icon" aria-hidden="true">{icon}</span>}
+    {React.Children.map(children, child => 
+      React.isValidElement(child) ? React.cloneElement(child, {
+        className: cn(child.props.className, icon && "input-with-icon", trailingIcon && "input-with-trailing-icon")
+      }) : child
+    )}
+    {trailingIcon && <span className="input-trailing-icon" aria-hidden="true">{trailingIcon}</span>}
+  </div>
+))
+InputWrapper.displayName = "InputWrapper"
+
+export { Input, Textarea, Select, Label, HelperText, InputWrapper }

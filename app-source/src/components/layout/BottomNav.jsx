@@ -12,18 +12,25 @@ function NavItem({ to, label, icon: Icon }) {
   return (
     <Link
       to={to}
-      className="group flex min-h-[64px] flex-1 flex-col items-center justify-center gap-1.5 py-2.5 text-muted-foreground transition-all duration-200"
+      className="group flex min-h-[64px] flex-1 flex-col items-center justify-center gap-2 py-2.5 touch-target transition-all duration-normal ease-out"
       activeProps={{ className: "text-primary" }}
       activeOptions={{ exact: to === "/" }}
     >
       {({ isActive }) => (
         <>
-          <Icon
-            className="h-[24px] w-[24px] transition-all duration-200"
-            strokeWidth={isActive ? 2.8 : 2}
-            style={{ transform: isActive ? 'scale(1.05)' : 'scale(1)' }}
-          />
-          <span className="text-[10px] font-bold tracking-wider leading-tight">{label}</span>
+          <span className="relative flex items-center justify-center">
+            <Icon
+              className="h-6 w-6 transition-all duration-normal ease-out"
+              strokeWidth={isActive ? 3 : 2}
+              style={{ transform: isActive ? 'scale(1.1)' : 'scale(1)' }}
+            />
+            {isActive && (
+              <span className="absolute inset-0 bg-primary/10 rounded-full blur-xl opacity-50 animate-pulse" />
+            )}
+          </span>
+          <span className="text-[10px] font-bold tracking-wider leading-tight transition-colors duration-normal">
+            {label}
+          </span>
         </>
       )}
     </Link>
@@ -32,9 +39,13 @@ function NavItem({ to, label, icon: Icon }) {
 
 export function BottomNav() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-white/95 dark:bg-slate-950/95 shadow-[0_-8px_32px_-24px_rgba(15,23,42,0.15)] backdrop-blur-xl">
+    <nav className="fixed inset-x-0 bottom-0 z-navbar safe-bottom">
       <div className="mx-auto flex max-w-2xl items-stretch px-3 pb-[max(env(safe-area-inset-bottom),8px)]">
-        {items.map(item => <NavItem key={item.to} {...item} />)}
+        <div className="w-full glass-strong rounded-3xl border-glass-strong shadow-glass-lg p-1.5">
+          <div className="flex items-stretch">
+            {items.map(item => <NavItem key={item.to} {...item} />)}
+          </div>
+        </div>
       </div>
     </nav>
   );
