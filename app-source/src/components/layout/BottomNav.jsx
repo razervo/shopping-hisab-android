@@ -10,17 +10,30 @@ const items = [
 
 function NavItem({ to, label, icon: Icon }) {
   return (
-    <Link to={to} className="group flex min-h-[58px] flex-1 flex-col items-center justify-center gap-1 py-2 text-muted-foreground transition-colors duration-200"
-      activeProps={{ className: "text-primary" }} activeOptions={{ exact: to === "/" }}>
-      {({ isActive }) => (<><Icon className="h-[22px] w-[22px] transition-transform duration-200 group-active:scale-90" strokeWidth={isActive ? 2.4 : 1.9} /><span className="text-[10.5px] font-semibold tracking-wide">{label}</span></>)}
+    <Link
+      to={to}
+      className="group flex min-h-[64px] flex-1 flex-col items-center justify-center gap-1.5 py-2.5 text-muted-foreground transition-all duration-200"
+      activeProps={{ className: "text-primary" }}
+      activeOptions={{ exact: to === "/" }}
+    >
+      {({ isActive }) => (
+        <>
+          <Icon
+            className="h-[24px] w-[24px] transition-all duration-200"
+            strokeWidth={isActive ? 2.8 : 2}
+            style={{ transform: isActive ? 'scale(1.05)' : 'scale(1)' }}
+          />
+          <span className="text-[10px] font-bold tracking-wider leading-tight">{label}</span>
+        </>
+      )}
     </Link>
   );
 }
 
 export function BottomNav() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-[#450A0A] bg-white/95 shadow-[0_-6px_24px_-18px_rgba(15,23,42,0.2)] backdrop-blur-md">
-      <div className="mx-auto flex max-w-2xl items-stretch px-2 pb-[max(env(safe-area-inset-bottom),4px)]">
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-white/95 dark:bg-slate-950/95 shadow-[0_-8px_32px_-24px_rgba(15,23,42,0.15)] backdrop-blur-xl">
+      <div className="mx-auto flex max-w-2xl items-stretch px-3 pb-[max(env(safe-area-inset-bottom),8px)]">
         {items.map(item => <NavItem key={item.to} {...item} />)}
       </div>
     </nav>

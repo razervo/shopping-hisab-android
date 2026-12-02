@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, PlayCircle, ReceiptText, ShoppingBag } from "
 import { RecentRecords } from "@/components/dashboard/RecentRecords";
 import { useOverview } from "@/components/dashboard/useOverview";
 import { inr, inrPaise } from "@/lib/format";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authed/")({
   head: () => ({ meta: [{ title: "Home · Shopping Hisab" }] }),
@@ -38,45 +39,45 @@ function HomePage() {
   }, []);
 
   return (
-    <div className="min-h-full bg-[#F6F8F7] pb-28">
-      <section className="mb-5 rounded-[18px] border-[1.5px] border-[#450A0A] bg-white p-5 shadow-[0_4px_14px_rgba(15,23,42,0.05)]">
-        <p className="micro inline-flex rounded-full bg-[#0F766E]/10 px-2.5 py-1 text-[#0F766E]">YOUR SHOPPING COMPANION</p>
-        <h1 className="mt-2 max-w-[19ch] text-[28px] font-extrabold leading-[1.12] tracking-tight">
+    <div className="min-h-full bg-background pb-32 animate-fade-in">
+      <section className="mb-6 rounded-2xl border border-border/60 bg-card p-5 sm:p-6 shadow-sm animate-slide-up">
+        <span className="badge-primary">YOUR SHOPPING COMPANION</span>
+        <h1 className="mt-3 max-w-[19ch] text-[28px] font-extrabold leading-[1.12] tracking-tight text-foreground">
           What are we shopping for today?
         </h1>
-        <p className="mt-2 max-w-[34ch] text-[13px] leading-[1.65] text-muted-foreground">
+        <p className="mt-3 max-w-[34ch] text-[14px] leading-[1.65] text-muted-foreground">
           Make your list, plan a budget and keep track of what you spend—all in one place.
         </p>
       </section>
 
       {activeTrips.length > 0 ? (
-        <section className="mb-5">
-          <div className="mb-2 px-1">
-            <h2 className="text-[14px] font-extrabold">Pick up where you left off</h2>
+        <section className="mb-6 animate-slide-up">
+          <div className="mb-3 px-1">
+            <h2 className="text-[15px] font-extrabold text-foreground">Pick up where you left off</h2>
             <p className="mt-0.5 text-[12px] text-muted-foreground">Your unfinished trips are ready to continue.</p>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {activeTrips.map((trip) => (
               <Link
                 key={trip.id}
                 to="/sessions/$sessionId"
                 params={{ sessionId: trip.id }}
-                className="flex min-h-[76px] items-center gap-3 rounded-[18px] border-[1.5px] border-[#450A0A] bg-white p-3.5 transition-colors hover:bg-[#F6F8F7]"
+                className="card-interactive min-h-[80px] p-4"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-primary">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <PlayCircle className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-extrabold">{trip.name || "Shopping trip"}</span>
-                  <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+                  <span className="block truncate text-[14px] font-extrabold text-foreground">{trip.name || "Shopping trip"}</span>
+                  <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
                     <span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" />{formatTripDate(trip.shopping_date)}</span>
                     <span>·</span>
                     <span>{Number(trip.item_count || 0)} {Number(trip.item_count || 0) === 1 ? "item" : "items"}</span>
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="block text-[12px] font-extrabold tabular-nums">{inrPaise(trip.actual_total_paise)}</span>
-                  <span className="mt-1 block text-[10px] font-bold text-primary">Continue <ArrowRight className="inline h-3 w-3" /></span>
+                  <span className="block text-[14px] font-extrabold tabular-nums text-foreground">{inrPaise(trip.actual_total_paise)}</span>
+                  <span className="mt-1 block text-[11px] font-bold text-primary flex items-center gap-1">Continue <ArrowRight className="h-3.5 w-3.5" /></span>
                 </span>
               </Link>
             ))}
@@ -84,55 +85,61 @@ function HomePage() {
         </section>
       ) : null}
 
-      <section className="mt-1">
-        <div className="mb-2 px-1">
-          <h2 className="text-[14px] font-extrabold">Choose what you need</h2>
+      <section className="mb-6 animate-slide-up">
+        <div className="mb-3 px-1">
+          <h2 className="text-[15px] font-extrabold text-foreground">Choose what you need</h2>
           <p className="mt-0.5 text-[12px] text-muted-foreground">Start a planned trip or record shopping already completed.</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Link
             to="/sessions"
-            className="flex min-h-[150px] flex-col items-start justify-between rounded-[22px] border-[1.5px] border-[#450A0A] bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.04)] transition-all hover:bg-[#F6F8F7] active:scale-[0.99]"
+            className="card-interactive min-h-[156px] flex flex-col items-start justify-between p-5 group"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F766E]/10 text-[#0F766E]">
-              <ShoppingBag className="h-5 w-5" />
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:scale-105 transition-transform">
+              <ShoppingBag className="h-6 w-6" />
             </span>
-            <span>
-              <span className="block text-[13px] font-extrabold">Plan a Shopping Trip</span>
-              <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">Build a list, estimate and track bills.</span>
+            <span className="w-full">
+              <span className="block text-[14px] font-extrabold text-foreground">Plan a Shopping Trip</span>
+              <span className="mt-1 block text-[12px] leading-snug text-muted-foreground">Build a list, estimate and track bills.</span>
             </span>
-            <ArrowRight className="h-4 w-4 text-[#0F766E]" />
+            <span className="inline-flex items-center gap-1 text-primary font-bold group-hover:gap-2 transition-all">
+              <ArrowRight className="h-4 w-4" />
+            </span>
           </Link>
           <Link
             to="/add/manual"
-            className="flex min-h-[150px] flex-col items-start justify-between rounded-[22px] border-[1.5px] border-[#450A0A] bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.04)] transition-all hover:bg-[#F6F8F7] active:scale-[0.99]"
+            className="card-interactive min-h-[156px] flex flex-col items-start justify-between p-5 group"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EA580C]/10 text-[#EA580C]">
-              <ReceiptText className="h-5 w-5" />
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent group-hover:scale-105 transition-transform">
+              <ReceiptText className="h-6 w-6" />
             </span>
-            <span>
-              <span className="block text-[13px] font-extrabold">Log Past Purchase</span>
-              <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">Quickly save what you already bought.</span>
+            <span className="w-full">
+              <span className="block text-[14px] font-extrabold text-foreground">Log Past Purchase</span>
+              <span className="mt-1 block text-[12px] leading-snug text-muted-foreground">Quickly save what you already bought.</span>
             </span>
-            <ArrowRight className="h-4 w-4 text-[#EA580C]" />
+            <span className="inline-flex items-center gap-1 text-accent font-bold group-hover:gap-2 transition-all">
+              <ArrowRight className="h-4 w-4" />
+            </span>
           </Link>
         </div>
       </section>
 
       {loading ? (
-        <div className="mt-5 h-[88px] animate-pulse rounded-[22px] bg-muted" />
+        <div className="mt-6 h-[96px] animate-pulse rounded-2xl bg-muted animate-pulse-soft" />
       ) : overview ? (
-        <section className="mt-5 flex items-center gap-3 rounded-[18px] border-[1.5px] border-[#450A0A] bg-white px-4 py-4 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F766E]/10 text-[#0F766E]">
-            <ReceiptText className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-semibold text-muted-foreground">This month's snapshot</p>
-            <p className="tnum mt-0.5 text-[20px] font-extrabold">{inr(overview.monthTotal)}</p>
+        <section className="mt-6 card-interactive p-4 sm:p-5 animate-slide-up">
+          <div className="flex items-center gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <ReceiptText className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-semibold text-muted-foreground">This month's snapshot</p>
+              <p className="tnum mt-1 text-[24px] font-extrabold text-foreground">{inr(overview.monthTotal)}</p>
+            </div>
+            <Link to="/reports" className="inline-flex shrink-0 items-center gap-1 text-[12px] font-bold text-primary hover:text-primary-hover">
+              Summary <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-          <Link to="/reports" className="inline-flex shrink-0 items-center gap-1 text-[12px] font-bold text-primary">
-            Summary <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
         </section>
       ) : null}
 
