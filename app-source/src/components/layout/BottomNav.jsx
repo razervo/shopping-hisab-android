@@ -41,7 +41,7 @@ export function BottomNav() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-navbar safe-bottom" aria-label="Main navigation">
       <div className="mx-auto flex max-w-2xl items-stretch px-3 pb-[max(env(safe-area-inset-bottom),8px)]">
-        <div className="w-full bg-white/95 backdrop-blur-sm border border-slate-200 rounded-3xl shadow-xl p-1.5">
+        <div className="w-full bg-white border border-slate-200 rounded-3xl shadow-xl p-1.5">
           <div className="flex items-stretch">
             {items.map(item => <NavItem key={item.to} {...item} />)}
           </div>

@@ -16,6 +16,7 @@ export default {
     }
 
     if (
+      url.pathname === "/api/compare-basket" ||
       url.pathname === "/api/reports" ||
       url.pathname === "/api/reports/export" ||
       url.pathname === "/api/records" ||

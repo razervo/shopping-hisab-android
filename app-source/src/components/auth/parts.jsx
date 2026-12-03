@@ -40,9 +40,21 @@ export function GoogleButton({ returnTo, onError }) {
       onClick={async () => {
         try {
           const result = await authClient.signIn.social({ provider: "google", callbackURL: returnTo });
-          if (result?.error) onError(result.error.message || "Unable to sign in with Google");
+          if (result?.error) {
+            const msg = result.error.message || "Unable to sign in with Google";
+            if (msg.includes("provider") || msg.includes("not found")) {
+              onError("Google sign-in is not configured on this server. Please contact the administrator or use email/password login instead.");
+            } else {
+              onError(msg);
+            }
+          }
         } catch (err) {
-          onError(err.message || "Unable to sign in with Google");
+          const msg = err.message || "Unable to sign in with Google";
+          if (msg.includes("provider") || msg.includes("not found")) {
+            onError("Google sign-in is not configured on this server. Please contact the administrator or use email/password login instead.");
+          } else {
+            onError(msg);
+          }
         }
       }}
     >

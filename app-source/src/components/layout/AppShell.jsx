@@ -1,4 +1,5 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { LogOut, ShoppingBasket, UserRound } from "lucide-react";
 import { useEffect } from "react";
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -65,7 +66,7 @@ export function AppShell() {
   return (
     <div className="min-h-screen bg-bg-page">
       {profileComplete ? <DrivePermissionCheck userId={user?.id} /> : null}
-      <header className="sticky top-0 z-navbar bg-white/95 backdrop-blur-sm border-b border-slate-200">
+      <header className="sticky top-0 z-navbar bg-white border-b border-slate-200 shadow-sm">
         <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4 sm:px-5">
           <Link to="/" className="flex items-center gap-3 group">
             <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-primary shadow-elevation-primary-1 group-hover:shadow-elevation-primary-2 group-hover:-translate-y-0.5 transition-all duration-normal ease-out">
@@ -105,7 +106,9 @@ export function AppShell() {
       </header>
 
       <main className="mx-auto max-w-2xl px-4 pb-28 pt-6 sm:px-5">
-        <Outlet />
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       {profileComplete ? <BottomNav /> : null}

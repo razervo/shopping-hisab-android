@@ -104,7 +104,7 @@ function HistoryPage() {
         <div className="rounded-[24px] border border-dashed border-border px-5 py-10 text-center">
           <p className="text-sm font-semibold">No shopping found</p>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            {applied.shop || applied.from || applied.to
+            {applied?.shop || applied?.from || applied?.to
               ? "Try a different shop name or date range."
               : "Your shopping trips and saved purchases will appear here."}
           </p>

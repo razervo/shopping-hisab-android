@@ -440,6 +440,7 @@ async function handleProfile(request, env, user) {
 }
 
 function bytesToBase64(bytes) {
+  if (!bytes || !(bytes.length >= 0)) return "";
   let binary = "";
   const chunkSize = 0x8000;
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {

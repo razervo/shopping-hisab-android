@@ -7,31 +7,31 @@
     color-scheme: light;
     
     /* === BRAND COLORS === */
-    /* Emerald Green - Primary */
-    --color-emerald-50: #ecfdf5;
-    --color-emerald-100: #d1fae5;
-    --color-emerald-200: #a7f3d0;
-    --color-emerald-300: #6ee7b7;
-    --color-emerald-400: #34d399;
-    --color-emerald-500: #10b981;
-    --color-emerald-600: #059669;
-    --color-emerald-700: #047857;
-    --color-emerald-800: #065f46;
-    --color-emerald-900: #064e3b;
-    --color-emerald-950: #022c22;
+    /* Vibrant Orange - Primary */
+    --color-orange-50: #fff7ed;
+    --color-orange-100: #ffedd5;
+    --color-orange-200: #fdba74;
+    --color-orange-300: #fb923c;
+    --color-orange-400: #fb7d3c;
+    --color-orange-500: #f97316;
+    --color-orange-600: #ea580c;
+    --color-orange-700: #c2410c;
+    --color-orange-800: #9a3412;
+    --color-orange-900: #7c2d12;
+    --color-orange-950: #431407;
 
-    /* Coral Red - Accent/Error */
-    --color-coral-50: #fef7f0;
-    --color-coral-100: #fdedde;
-    --color-coral-200: #fad9c1;
-    --color-coral-300: #f6bc8d;
-    --color-coral-400: #f19055;
-    --color-coral-500: #ed6d2b;
-    --color-coral-600: #e04f1a;
-    --color-coral-700: #bd3715;
-    --color-coral-800: #952e16;
-    --color-coral-900: #782a14;
-    --color-coral-950: #3f1208;
+    /* Crimson/Red - Card borders, danger, alerts */
+    --color-crimson-50: #fef2f2;
+    --color-crimson-100: #fee2e2;
+    --color-crimson-200: #fecaca;
+    --color-crimson-300: #fca5a5;
+    --color-crimson-400: #f87171;
+    --color-crimson-500: #ef4444;
+    --color-crimson-600: #dc2626;
+    --color-crimson-700: #b91c1c;
+    --color-crimson-800: #991b1b;
+    --color-crimson-900: #7f1d1d;
+    --color-crimson-950: #450a0a;
 
     /* Amber Orange - Warning/Secondary */
     --color-amber-50: #fffbeb;
@@ -47,9 +47,9 @@
     --color-amber-950: #451a03;
 
     /* === SEMANTIC TOKENS === */
-    --color-primary: var(--color-emerald-600);
-    --color-primary-hover: var(--color-emerald-700);
-    --color-primary-light: var(--color-emerald-50);
+    --color-primary: var(--color-orange-600);
+    --color-primary-hover: var(--color-orange-700);
+    --color-primary-light: var(--color-orange-50);
     --color-primary-foreground: #ffffff;
 
     --color-secondary: var(--color-amber-500);
@@ -57,15 +57,20 @@
     --color-secondary-light: var(--color-amber-50);
     --color-secondary-foreground: #1f2937;
 
-    --color-accent: var(--color-coral-500);
-    --color-accent-hover: var(--color-coral-600);
-    --color-accent-light: var(--color-coral-50);
+    --color-accent: var(--color-orange-500);
+    --color-accent-hover: var(--color-orange-600);
+    --color-accent-light: var(--color-orange-50);
     --color-accent-foreground: #ffffff;
 
-    --color-success: var(--color-emerald-600);
+    --color-success: var(--color-orange-600);
     --color-warning: var(--color-amber-500);
-    --color-error: var(--color-coral-500);
+    --color-error: var(--color-crimson-600);
     --color-info: #3b82f6;
+
+    /* === CARD BORDERS (Crimson/Red subtle crisp outlines) === */
+    --border-default: var(--color-crimson-200);
+    --border-strong: var(--color-crimson-300);
+    --border-focus: var(--color-primary);
 
     /* === NEUTRAL SCALE (Slate) === */
     --color-neutral-0: #ffffff;
@@ -120,9 +125,9 @@
     --elevation-5: 0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 25px 50px -12px rgba(15, 23, 42, 0.15), 0 0 0 1px rgba(15, 23, 42, 0.06);
     --elevation-6: 0 25px 50px -12px rgba(15, 23, 42, 0.15), 0 35px 60px -15px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(15, 23, 42, 0.08);
 
-    --elevation-primary-1: 0 1px 2px 0 rgba(16, 185, 129, 0.15), 0 1px 3px 0 rgba(16, 185, 129, 0.2);
-    --elevation-primary-2: 0 2px 4px -1px rgba(16, 185, 129, 0.2), 0 4px 6px -1px rgba(16, 185, 129, 0.25);
-    --elevation-accent-1: 0 1px 2px 0 rgba(237, 109, 43, 0.15), 0 1px 3px 0 rgba(237, 109, 43, 0.2);
+    --elevation-primary-1: 0 1px 2px 0 rgba(234, 88, 12, 0.15), 0 1px 3px 0 rgba(234, 88, 12, 0.2);
+    --elevation-primary-2: 0 2px 4px -1px rgba(234, 88, 12, 0.2), 0 4px 6px -1px rgba(234, 88, 12, 0.25);
+    --elevation-accent-1: 0 1px 2px 0 rgba(249, 115, 22, 0.15), 0 1px 3px 0 rgba(249, 115, 22, 0.2);
 
     --inset-shadow-sm: inset 0 1px 2px 0 rgba(15, 23, 42, 0.05);
     --inset-shadow-md: inset 0 2px 4px 0 rgba(15, 23, 42, 0.06);
@@ -249,9 +254,9 @@
     color-scheme: dark;
     
     /* Semantic overrides for dark mode */
-    --color-primary: var(--color-emerald-400);
-    --color-primary-hover: var(--color-emerald-300);
-    --color-primary-light: rgba(16, 185, 129, 0.15);
+    --color-primary: var(--color-orange-400);
+    --color-primary-hover: var(--color-orange-300);
+    --color-primary-light: rgba(249, 115, 22, 0.15);
     --color-primary-foreground: var(--color-neutral-950);
 
     --color-secondary: var(--color-amber-400);
@@ -259,10 +264,15 @@
     --color-secondary-light: rgba(251, 191, 36, 0.15);
     --color-secondary-foreground: var(--color-neutral-950);
 
-    --color-accent: var(--color-coral-400);
-    --color-accent-hover: var(--color-coral-300);
-    --color-accent-light: rgba(241, 144, 85, 0.15);
+    --color-accent: var(--color-orange-400);
+    --color-accent-hover: var(--color-orange-300);
+    --color-accent-light: rgba(251, 146, 60, 0.15);
     --color-accent-foreground: var(--color-neutral-950);
+
+    /* Card borders (dark) */
+    --border-default: var(--color-crimson-800);
+    --border-strong: var(--color-crimson-700);
+    --border-focus: var(--color-primary);
 
     /* Surface tokens (Dark) */
     --bg-page: var(--color-neutral-950);
@@ -411,7 +421,7 @@
 
   /* === BUTTON VARIANTS === */
 
-  /* Primary - Emerald */
+  /* Primary - Orange */
   .btn-primary {
     background: var(--color-primary);
     color: var(--color-primary-foreground);
@@ -425,7 +435,7 @@
   }
 
   .btn-primary:active:not(:disabled) {
-    background: var(--color-emerald-800);
+    background: var(--color-orange-800);
     box-shadow: var(--inset-shadow-md);
   }
 
@@ -442,7 +452,7 @@
     transform: translateY(-1px);
   }
 
-  /* Accent - Coral */
+  /* Accent - Orange */
   .btn-accent {
     background: var(--color-accent);
     color: var(--color-accent-foreground);
@@ -1127,8 +1137,8 @@
   }
 
   .badge-success {
-    background: var(--color-emerald-50);
-    color: var(--color-emerald-700);
+    background: var(--color-orange-50);
+    color: var(--color-orange-700);
   }
 
   .badge-warning {
@@ -1137,8 +1147,8 @@
   }
 
   .badge-error {
-    background: var(--color-coral-50);
-    color: var(--color-coral-700);
+    background: var(--color-crimson-50);
+    color: var(--color-crimson-700);
   }
 
   .badge-info {
@@ -1147,8 +1157,8 @@
   }
 
   .dark .badge-success {
-    background: rgba(16, 185, 129, 0.15);
-    color: var(--color-emerald-400);
+    background: rgba(249, 115, 22, 0.15);
+    color: var(--color-orange-400);
   }
 
   .dark .badge-warning {
@@ -1157,8 +1167,8 @@
   }
 
   .dark .badge-error {
-    background: rgba(237, 109, 43, 0.15);
-    color: var(--color-coral-400);
+    background: rgba(220, 38, 38, 0.15);
+    color: var(--color-crimson-400);
   }
 
   .dark .badge-info {

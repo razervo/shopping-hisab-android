@@ -531,27 +531,27 @@ export function RecordForm({
               type="button"
               onClick={startVoiceEntry}
               aria-pressed={voiceListening}
-              className={`inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full border px-3 py-2 text-xs font-bold sm:flex-none ${voiceListening ? "border-destructive bg-destructive/10 text-destructive" : "border-border bg-white text-foreground"}`}
+              className={`inline-flex min-h-[44px] min-w-[120px] items-center justify-center gap-1 rounded-full border px-3 py-2 text-xs font-bold sm:flex-none ${voiceListening ? "border-destructive bg-destructive/10 text-destructive" : "border-border bg-white text-foreground"}`}
             >
               <Mic className="h-3.5 w-3.5" /> {voiceListening ? "Stop voice" : "Add by voice"}
             </button>
             <button
               onClick={() => { setBulkOpen((open) => !open); setBulkError(""); }}
-              className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full border border-border bg-white px-2 py-2 text-xs font-bold text-foreground sm:flex-none"
+              className="inline-flex min-h-[44px] min-w-[120px] items-center justify-center gap-1 rounded-full border border-border bg-white px-2 py-2 text-xs font-bold text-foreground sm:flex-none"
             >
               <ListPlus className="h-3.5 w-3.5" /> {bulkOpen ? "Close" : "Paste multiple"}
             </button>
             <button
               type="button"
               onClick={() => setToolbarScanOpen((open) => !open)}
-              className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2 py-2 text-xs font-bold text-primary sm:flex-none"
+              className="inline-flex min-h-[44px] min-w-[120px] items-center justify-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2 py-2 text-xs font-bold text-primary sm:flex-none"
             >
               <Camera className="h-3.5 w-3.5" /> {toolbarScanOpen ? "Close scan" : "Scan bill"}
             </button>
             <button
               type="button"
               onClick={addItem}
-              className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-accent px-2 py-2 text-xs font-bold text-accent-foreground transition-colors hover:bg-accent/70 sm:flex-none"
+              className="inline-flex min-h-[44px] min-w-[120px] items-center justify-center gap-1 rounded-full bg-accent px-2 py-2 text-xs font-bold text-accent-foreground transition-colors hover:bg-accent/70 sm:flex-none"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={3} /> Add item
             </button>
@@ -654,7 +654,7 @@ export function RecordForm({
         <p className="rounded-xl bg-destructive/10 px-4 py-3 text-[13px] font-semibold text-destructive">{error}</p>
       ) : null}
 
-      <div className="fixed inset-x-0 bottom-[80px] z-30 border-t border-border bg-white/95 px-3.5 py-3 backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-[80px] z-30 border-t border-border bg-white px-3.5 py-3">
         <div className="mx-auto flex w-full max-w-2xl min-w-0 items-center gap-2 sm:gap-4">
           <div className="min-w-0 flex-1">
             <p className="micro text-muted-foreground">Actual spend (estimates excluded)</p>
