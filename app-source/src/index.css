@@ -1820,4 +1820,43 @@
   .touch-target-sm { min-height: var(--touch-target-min); min-width: var(--touch-target-min); }
   .touch-target-md { min-height: var(--touch-target-comfortable); min-width: var(--touch-target-comfortable); }
   .touch-target-lg { min-height: var(--touch-target-large); min-width: var(--touch-target-large); }
+
+  /* Unified card border — 1px solid #e2e8f0 (slate-200) with consistent radius */
+  .card-unified {
+    border: 1px solid #e2e8f0;
+    border-radius: var(--radius-card);
+    background: white;
+  }
+  .card-unified-sm {
+    border: 1px solid #e2e8f0;
+    border-radius: var(--radius-card-sm);
+    background: white;
+  }
+
+  /* Safe bottom padding for content above bottom nav */
+  .pb-safe-nav { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+  .pb-safe-nav-sm { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+
+  /* Verification badge styles */
+  .badge-verified {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200;
+  }
+  .badge-unverified {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200;
+  }
+
+  /* Warm orange primary accent for primary actions */
+  .bg-warm-primary { background-color: #f59e0b; }
+  .bg-warm-primary-hover { background-color: #d97706; }
+  .text-warm-primary { color: #f59e0b; }
+  .border-warm-primary { border-color: #f59e0b; }
+
+  /* Bottom sheet animation */
+  .animate-slide-up-from-bottom {
+    animation: slide-up-from-bottom var(--duration-normal) var(--ease-out);
+  }
+  @keyframes slide-up-from-bottom {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
 }

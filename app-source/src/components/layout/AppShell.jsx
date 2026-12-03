@@ -65,7 +65,7 @@ export function AppShell() {
   return (
     <div className="min-h-screen bg-bg-page">
       {profileComplete ? <DrivePermissionCheck userId={user?.id} /> : null}
-      <header className="sticky top-0 z-navbar glass-strong border-b border-glass">
+      <header className="sticky top-0 z-navbar bg-white/95 backdrop-blur-sm border-b border-slate-200">
         <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4 sm:px-5">
           <Link to="/" className="flex items-center gap-3 group">
             <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-primary shadow-elevation-primary-1 group-hover:shadow-elevation-primary-2 group-hover:-translate-y-0.5 transition-all duration-normal ease-out">
@@ -80,7 +80,7 @@ export function AppShell() {
           </Link>
           <div className="flex items-center gap-2">
             {firstName && (
-              <span className="hidden sm:block text-sm font-semibold text-text-secondary px-3 py-1.5 rounded-full bg-subtle">
+              <span className="hidden sm:block text-sm font-semibold text-text-secondary px-3 py-1.5 rounded-full bg-slate-100">
                 {firstName}
               </span>
             )}
@@ -104,7 +104,7 @@ export function AppShell() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pb-44 pt-6 sm:px-5">
+      <main className="mx-auto max-w-2xl px-4 pb-28 pt-6 sm:px-5">
         <Outlet />
       </main>
 
