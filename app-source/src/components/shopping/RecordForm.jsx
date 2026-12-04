@@ -43,6 +43,7 @@ export function RecordForm({
   const [bulkText, setBulkText] = useState("");
   const [bulkError, setBulkError] = useState("");
   const [voiceListening, setVoiceListening] = useState(false);
+  const voiceProcessingRef = useRef(false);
   const recognitionRef = useRef(null);
   const [receiptCount, setReceiptCount] = useState(() => Math.max(1, Array.isArray(initial?.receipts) ? initial.receipts.length : 0));
   const [receiptMessage, setReceiptMessage] = useState("");
@@ -102,6 +103,7 @@ export function RecordForm({
     try { recognitionRef.current?.stop(); } catch (stopError) { /* ignore stop when recognition is inactive */ }
     recognitionRef.current = null;
     setVoiceListening(false);
+    voiceProcessingRef.current = false;
   };
   const startVoiceEntry = () => {
     if (voiceListening) { stopVoiceEntry(); return; }
@@ -117,26 +119,45 @@ export function RecordForm({
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     recognition.onstart = () => setVoiceListening(true);
-    recognition.onend = () => { setVoiceListening(false); if (recognitionRef.current === recognition) recognitionRef.current = null; };
+    recognition.onend = () => { setVoiceListening(false); if (recognitionRef.current === recognition) recognitionRef.current = null; voiceProcessingRef.current = false; };
     recognition.onerror = (event) => {
       setVoiceListening(false);
       if (recognitionRef.current === recognition) recognitionRef.current = null;
+      voiceProcessingRef.current = false;
       toast.error(event.error === "not-allowed" ? "Microphone permission was denied." : "Voice input failed. Please try again or enter items manually.");
     };
     recognition.onresult = (event) => {
-      const transcript = Array.from(event.results || [])
+      // Only process final results to avoid duplicate processing
+      const results = Array.from(event.results || []);
+      const finalResults = results.filter((r) => r.isFinal);
+      if (!finalResults.length) return;
+      
+      // Prevent duplicate processing
+      if (voiceProcessingRef.current) return;
+      voiceProcessingRef.current = true;
+
+      const transcript = finalResults
         .map((result) => result?.[0]?.transcript || "")
         .join(" ")
         .trim();
-      const names = parseVoiceShoppingItems(transcript);
-      if (!names.length) {
+      const parsedItems = parseVoiceShoppingItems(transcript);
+      if (!parsedItems.length) {
+        voiceProcessingRef.current = false;
         toast.info("No items recognized. Try saying: milk, eggs, rice.");
         return;
       }
+      // Convert parsed item objects to readable text lines for the bulk textarea
+      const names = parsedItems.map((item) => {
+        const parts = [item.name];
+        if (item.quantity && item.quantity !== 1) parts.push(String(item.quantity));
+        if (item.unit && item.unit !== "pcs") parts.push(item.unit);
+        return parts.join(" ");
+      });
       setBulkText((previous) => [previous.trim(), names.join("\\n")].filter(Boolean).join("\\n"));
       setBulkOpen(true);
       setBulkError("");
       toast.success("Voice captured. Review names before adding.");
+      voiceProcessingRef.current = false;
     };
     try {
       recognition.start();

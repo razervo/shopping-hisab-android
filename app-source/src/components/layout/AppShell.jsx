@@ -22,9 +22,6 @@ function DrivePermissionCheck({ userId }) {
         }
         if (sessionStorage.getItem(attemptKey)) return;
 
-        // Ask only after the signed-in session exists. Mark the attempt only
-        // when Better Auth returns a real authorization URL, so transient
-        // errors do not permanently suppress the next login attempt.
         const result = await authClient.linkSocial({
           provider: "google",
           scopes: ["openid", "email", "profile", "https://www.googleapis.com/auth/drive.file"],
@@ -64,46 +61,46 @@ export function AppShell() {
   };
 
   return (
-    <div className="min-h-screen bg-bg-page">
+    <div className="min-h-screen bg-background">
       {profileComplete ? <DrivePermissionCheck userId={user?.id} /> : null}
-      <header className="sticky top-0 z-navbar bg-white border-b border-slate-200 shadow-sm">
-        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4 sm:px-5">
-          <Link to="/" className="flex items-center gap-2 group">
-            <img src="/logo-h.svg" alt="H Logo" className="w-8 h-8 rounded-lg" />
-            <span className="leading-tight hidden sm:block">
-              <span className="block text-lg font-extrabold tracking-tight text-text-primary">Shopping Hisab</span>
-              <span className="block text-xs font-medium text-text-tertiary">
+      <header className="sticky top-0 z-30 border-b border-border bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-5">
+          <Link to="/" className="flex items-center gap-2.5" aria-label="Shopping Hisab - Home">
+            <img src="/logo-h.svg" alt="" className="h-10 w-10" aria-hidden="true" />
+            <span className="leading-tight">
+              <span className="block text-[15px] font-extrabold tracking-tight">Shopping Hisab</span>
+              <span className="block text-[11px] font-medium text-muted-foreground">
                 Your shopping companion
               </span>
             </span>
           </Link>
-          <div className="flex items-center gap-2">
-            {firstName && (
-              <span className="hidden sm:block text-sm font-semibold text-text-secondary px-3 py-1.5 rounded-full bg-slate-100">
+          <div className="flex items-center gap-1">
+            {firstName ? (
+              <span className="hidden text-xs font-semibold text-muted-foreground sm:block">
                 {firstName}
               </span>
-            )}
+            ) : null}
             <Link
               to="/profile"
               aria-label="Open your profile"
-              className="icon-button touch-target-md"
               title="Profile"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-border/70 bg-white text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <UserRound className="h-5 w-5" />
+              <UserRound className="h-4 w-4" />
             </Link>
             <button
               type="button"
               onClick={handleLogout}
               aria-label="Sign out"
-              className="icon-button touch-target-md"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <LogOut className="h-5 w-5" />
+              <LogOut className="h-4 w-4" />
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pb-28 pt-6 sm:px-5">
+      <main className="mx-auto max-w-2xl px-4 pb-44 pt-8 sm:px-5">
         <ErrorBoundary>
           <Outlet />
         </ErrorBoundary>

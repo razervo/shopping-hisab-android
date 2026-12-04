@@ -81,6 +81,7 @@ function SessionDetailPage() {
   const [listName, setListName] = useState("My shopping list");
   const [rows, setRows] = useState([blankRow()]);
   const [voiceListening, setVoiceListening] = useState(false);
+  const voiceProcessingRef = useRef(false);
   const [inputMode, setInputMode] = useState("type");
   const [billForm, setBillForm] = useState({ shop_name: "", purchase_date: new Date().toISOString().slice(0, 10), receipt_number: "", bill_total: "" });
   const [billSaving, setBillSaving] = useState(false);
@@ -281,12 +282,17 @@ function SessionDetailPage() {
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.onstart = () => setVoiceListening(true);
-    recognition.onend = () => setVoiceListening(false);
+    recognition.onend = () => { setVoiceListening(false); voiceProcessingRef.current = false; };
     recognition.onerror = (event) => {
       setVoiceListening(false);
+      voiceProcessingRef.current = false;
       toast.error(event.error === "not-allowed" ? "Microphone permission was denied." : "Voice input failed. Try again or enter items manually.");
     };
     recognition.onresult = async (event) => {
+      // Prevent duplicate processing
+      if (voiceProcessingRef.current) return;
+      voiceProcessingRef.current = true;
+
       const transcript = event.results?.[0]?.[0]?.transcript || "";
       let parsedItems = [];
       try {
@@ -294,21 +300,25 @@ function SessionDetailPage() {
         const payload = await response.json().catch(()=>({}));
         if(response.ok && Array.isArray(payload.items)) parsedItems=payload.items;
       } catch { /* deterministic local fallback */ }
-      if(!parsedItems.length) parsedItems=parseVoiceShoppingItems(transcript).map((phrase)=>{
-        if(typeof phrase!=="string") return phrase;
-        const unit="(kg|kgs|kilo|g|gm|grams|l|ltr|litre|liter|ml|pcs|piece|pieces|pkt|packet|pack|dozen|box)";
-        const suffix=phrase.match(new RegExp("^(.*?)\\s+(\\d+(?:\\.\\d+)?)\\s*"+unit+"$","i"));
-        const prefix=phrase.match(new RegExp("^(\\d+(?:\\.\\d+)?)\\s*"+unit+"\\s+(.+)$","i"));
-        const normalize=(u)=>/^(kg|kgs|kilo)$/i.test(u)?"kg":/^(g|gm|grams)$/i.test(u)?"g":/^(l|ltr|litre|liter)$/i.test(u)?"L":/^(pcs|piece|pieces)$/i.test(u)?"pcs":/^(pkt|packet|pack)$/i.test(u)?"pack":u.toLowerCase();
-        if(suffix) return {name:suffix[1].trim(),quantity:Number(suffix[2]),unit:normalize(suffix[3]),brand:""};
-        if(prefix) return {name:prefix[3].trim(),quantity:Number(prefix[1]),unit:normalize(prefix[2]),brand:""};
-        return {name:phrase,quantity:1,unit:"pcs",brand:""};
-      });
-      if(!parsedItems.length) return toast.info("No items recognized. Try saying: milk, eggs, rice.");
+      if(!parsedItems.length) {
+        // parseVoiceShoppingItems returns array of objects with name, quantity, unit
+        const voiceItems = parseVoiceShoppingItems(transcript);
+        parsedItems = voiceItems.map((item) => ({
+          name: item.name,
+          quantity: item.quantity,
+          unit: item.unit,
+          brand: ""
+        }));
+      }
+      if(!parsedItems.length) {
+        voiceProcessingRef.current = false;
+        return toast.info("No items recognized. Try saying: milk, eggs, rice.");
+      }
       setRows((current) => [...current.filter((row) => String(row.name || "").trim()), ...parsedItems.map((item) => ({ ...blankRow(), name: item.name, quantity: String(item.quantity||1), unit: item.unit||"pcs", brand:item.brand||"" }))]);
       setInputMode("type");
       setActiveStep(1);
       toast.success(`Added ${parsedItems.length} item(s) from voice. Review before saving.`);
+      voiceProcessingRef.current = false;
     };
     try { recognition.start(); } catch { setVoiceListening(false); toast.error("Could not start voice input. Please try again."); }
   };

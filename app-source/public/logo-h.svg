@@ -1,4 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <rect width="32" height="32" rx="8" fill="#ea580c"/>
-  <text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, sans-serif" font-size="18" font-weight="bold" fill="white">H</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Shopping Hisab">
+  <!-- Background circle with gradient -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FF6B35;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#E03E3E;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="hGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FFF5E6;stop-opacity:1" />
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Outer ring - subtle crimson border -->
+  <circle cx="64" cy="64" r="60" stroke="#C53030" stroke-width="2.5" fill="url(#bgGradient)" filter="url(#glow)"/>
+  
+  <!-- Inner highlight ring -->
+  <circle cx="64" cy="64" r="56" stroke="rgba(255,255,255,0.15)" stroke-width="1" fill="none"/>
+  
+  <!-- H Letter with shopping bag cutout -->
+  <g transform="translate(64, 64)">
+    <!-- Left vertical bar -->
+    <rect x="-28" y="-28" width="12" height="56" rx="6" fill="url(#hGradient)"/>
+    <!-- Right vertical bar -->
+    <rect x="16" y="-28" width="12" height="56" rx="6" fill="url(#hGradient)"/>
+    <!-- Center crossbar with shopping bag negative space -->
+    <g fill="url(#hGradient)">
+      <rect x="-28" y="-4" width="56" height="8" rx="4"/>
+      <!-- Shopping bag cutout in center of crossbar -->
+      <rect x="-6" y="-10" width="12" height="20" rx="2" fill="#FF6B35"/>
+      <!-- Bag handles -->
+      <path d="M-2 -10 Q-2 -16 4 -16 Q10 -16 10 -10" stroke="#FF6B35" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- Receipt lines in bag -->
+      <g stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity="0.9">
+        <line x1="-3" y1="-4" x2="3" y2="-4"/>
+        <line x1="-3" y1="2" x2="3" y2="2"/>
+        <line x1="-3" y1="8" x2="1" y2="8"/>
+      </g>
+      <!-- Sparkle on bag -->
+      <g transform="translate(6, -14)">
+        <path d="M0 -3 L0 3 M-3 0 L3 0" stroke="#FFD700" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M-2 -2 L2 2 M-2 2 L2 -2" stroke="#FFD700" stroke-width="1" stroke-linecap="round" opacity="0.7"/>
+      </g>
+    </g>
+  </g>
+  
+  <!-- Subtle sparkle accents around the H -->
+  <g fill="#FFD700" opacity="0.9">
+    <polygon points="64,8 65.5,11 69,11 66,13.5 67,17 64,15 61,17 62,13.5 59,11 62.5,11" transform="rotate(-15 64 8)" />
+    <polygon points="118,64 121,65.5 121,69 118.5,66 122,67 120,70 116,67 118.5,66 119,62.5 122.5,62" transform="rotate(15 118 64)" />
+    <polygon points="64,120 65.5,117 69,117 66,114.5 67,111 64,113 61,111 62,114.5 59,117 62.5,117" transform="rotate(15 64 120)" />
+    <polygon points="10,64 7,65.5 7,69 10.5,66 7,67 9,70 13,67 10.5,66 10,62.5 7.5,62" transform="rotate(-15 10 64)" />
+  </g>
 </svg>

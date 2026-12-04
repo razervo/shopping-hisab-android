@@ -12,7 +12,7 @@ function NavItem({ to, label, icon: Icon }) {
   return (
     <Link
       to={to}
-      className="group flex min-h-[64px] flex-1 flex-col items-center justify-center gap-2 py-2.5 touch-target transition-all duration-normal ease-out"
+      className="group flex min-h-[64px] flex-1 flex-col items-center justify-center gap-2 py-2.5 transition-all duration-normal ease-out"
       activeProps={{ className: "text-primary" }}
       activeOptions={{ exact: to === "/" }}
     >
@@ -39,9 +39,9 @@ function NavItem({ to, label, icon: Icon }) {
 
 export function BottomNav() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-navbar safe-bottom" aria-label="Main navigation">
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-border bg-white/95 shadow-[0_-6px_24px_-18px_rgba(15,23,42,0.2)] backdrop-blur-md" aria-label="Main navigation">
       <div className="mx-auto flex max-w-2xl items-stretch px-3 pb-[max(env(safe-area-inset-bottom),8px)]">
-        <div className="w-full bg-white border border-slate-200 rounded-3xl shadow-xl p-1.5">
+        <div className="w-full bg-white border border-border rounded-3xl shadow-xl p-1.5">
           <div className="flex items-stretch">
             {items.map(item => <NavItem key={item.to} {...item} />)}
           </div>

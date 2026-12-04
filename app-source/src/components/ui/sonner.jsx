@@ -10,6 +10,8 @@ const Toaster = ({
   return (
     (<Sonner
       theme={theme}
+      position="bottom-right"
+      offset={100}
       className="toaster group"
       position="bottom-center"
       offset={96}
