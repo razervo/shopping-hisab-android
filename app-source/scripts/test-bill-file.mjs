@@ -1,4 +1,3 @@
-/* global File, console, URL */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { BILL_MAX_BYTES, isAcceptedBill, prepareBillFile } from "../src/lib/billFile.js";
