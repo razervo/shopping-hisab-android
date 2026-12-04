@@ -67,3 +67,6 @@ jobs:
       - name: Build application (no deployment)
         working-directory: app-source
         run: npm run build
+      - name: Build native Cloudflare Worker bundle (no deployment)
+        working-directory: app-source
+        run: npm run build:native
