@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
-import { LogOut, ShoppingBasket, UserRound } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
 import { useEffect } from "react";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { useAuth } from "@/lib/AuthContext";
@@ -68,10 +68,8 @@ export function AppShell() {
       {profileComplete ? <DrivePermissionCheck userId={user?.id} /> : null}
       <header className="sticky top-0 z-navbar bg-white border-b border-slate-200 shadow-sm">
         <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4 sm:px-5">
-          <Link to="/" className="flex items-center gap-3 group">
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-primary shadow-elevation-primary-1 group-hover:shadow-elevation-primary-2 group-hover:-translate-y-0.5 transition-all duration-normal ease-out">
-              <ShoppingBasket className="h-5 w-5 text-white" strokeWidth={2.5} />
-            </span>
+          <Link to="/" className="flex items-center gap-2 group">
+            <img src="/logo-h.svg" alt="H Logo" className="w-8 h-8 rounded-lg" />
             <span className="leading-tight hidden sm:block">
               <span className="block text-lg font-extrabold tracking-tight text-text-primary">Shopping Hisab</span>
               <span className="block text-xs font-medium text-text-tertiary">

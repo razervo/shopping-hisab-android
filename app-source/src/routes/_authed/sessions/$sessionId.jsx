@@ -193,8 +193,9 @@ function SessionDetailPage() {
 
   useEffect(() => {
     if (!session?.items?.length || typeof window === "undefined") return;
-    const remembered = findRememberedEstimatePrices(session.items);
-    const currentKeys = Object.fromEntries(session.items.map((item) => [item.id, estimatePriceMemoryKey(item)]));
+    const items = session.items || [];
+    const remembered = findRememberedEstimatePrices(items);
+    const currentKeys = Object.fromEntries(items.map((item) => [item.id, estimatePriceMemoryKey(item)]));
     setEstimatePrices((current) => {
       const next = { ...current };
       const inserted = [];
