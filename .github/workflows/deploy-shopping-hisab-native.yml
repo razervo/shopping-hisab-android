@@ -66,12 +66,15 @@ jobs:
       - name: Verify isolated native Worker bundle
         run: |
           node --input-type=module -e "import fs from 'node:fs'; import path from 'node:path'; const p='.wrangler/deploy/config.json'; if(!fs.existsSync(p)) throw new Error('Vite-generated Wrangler redirect missing'); const redirect=JSON.parse(fs.readFileSync(p,'utf8')); if(typeof redirect.configPath!=='string') throw new Error('Unexpected Wrangler redirect'); const target=path.resolve('.wrangler/deploy',redirect.configPath); if(!fs.existsSync(target)) throw new Error('Generated Wrangler config missing'); const c=JSON.parse(fs.readFileSync(target,'utf8')); if(c.name!=='shopping-hisab-native') throw new Error('Refusing deploy: Worker name is '+c.name); if(!c.main) throw new Error('Generated Worker entry point missing'); console.log('Verified native Worker:',c.name)"
-      - name: Set Google OAuth secret
-        run: npx wrangler secret put GOOGLE_CLIENT_SECRET --config wrangler.native.jsonc
+      - name: Set Google OAuth secrets/vars
+        run: |
+          npx wrangler secret put GOOGLE_CLIENT_SECRET --config wrangler.native.jsonc
+          npx wrangler var put GOOGLE_CLIENT_ID --config wrangler.native.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 5ab302219d43e0312e9d6fce7863c58f
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       - name: Apply pending native D1 migrations
         run: npx wrangler d1 migrations apply shopping-hisab-native --remote --config wrangler.native.jsonc
         env:
