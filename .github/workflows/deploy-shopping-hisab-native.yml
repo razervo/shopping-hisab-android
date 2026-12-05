@@ -71,8 +71,19 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 5ab302219d43e0312e9d6fce7863c58f
+      - name: Preflight checks
+        run: |
+          npx wrangler whoami --config wrangler.native.jsonc
+          cat dist/server/wrangler.json
+          npx wrangler deploy --config dist/server/wrangler.json --dry-run
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 5ab302219d43e0312e9d6fce7863c58f
       - name: Deploy native Worker
-        run: npx wrangler deploy --config dist/server/wrangler.json --config wrangler.native.jsonc
+        run: |
+          trap 'rm -f .deploy-secrets.env' EXIT
+          printf 'GOOGLE_CLIENT_SECRET=%s\n' "$GOOGLE_CLIENT_SECRET" > .deploy-secrets.env
+          npx wrangler deploy --config dist/server/wrangler.json --var "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" --secrets-file .deploy-secrets.env --keep-vars
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 5ab302219d43e0312e9d6fce7863c58f
