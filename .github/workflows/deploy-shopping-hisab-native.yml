@@ -81,9 +81,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: 5ab302219d43e0312e9d6fce7863c58f
       - name: Upload GOOGLE_CLIENT_SECRET as Worker secret
         run: |
-          trap 'rm -f .deploy-secrets.env' EXIT
-          printf '%s' "$GOOGLE_CLIENT_SECRET" > .deploy-secrets.env
-          npx wrangler secret put GOOGLE_CLIENT_SECRET --secrets-file .deploy-secrets.env --config wrangler.native.jsonc
+          test -n "$GOOGLE_CLIENT_SECRET" || {
+            echo "GOOGLE_CLIENT_SECRET is missing or empty"
+            exit 1
+          }
+          printf '%s' "$GOOGLE_CLIENT_SECRET" | npx wrangler secret put GOOGLE_CLIENT_SECRET --config wrangler.native.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 5ab302219d43e0312e9d6fce7863c58f
