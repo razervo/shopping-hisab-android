@@ -82,7 +82,7 @@ jobs:
       - name: Upload GOOGLE_CLIENT_SECRET as Worker secret
         run: |
           trap 'rm -f .deploy-secrets.env' EXIT
-          printf 'GOOGLE_CLIENT_SECRET=%s\n' "$GOOGLE_CLIENT_SECRET" > .deploy-secrets.env
+          printf '%s' "$GOOGLE_CLIENT_SECRET" > .deploy-secrets.env
           npx wrangler secret put GOOGLE_CLIENT_SECRET --secrets-file .deploy-secrets.env --config wrangler.native.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
