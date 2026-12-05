@@ -68,3 +68,4 @@ The Cloudflare build workflow verifies the PWA/TWA assets and bundles the native
 CI coverage for Drive recovery exercises the D1 idempotency and metadata state machine; it does not perform a live Google Drive upload. Browser QA confirmed the account's Drive connection status and completed a six-item AI price-estimate test without saving an estimate version. The temporary QA items were subsequently removed.
 
 Before public launch, still perform end-to-end checks with actual handwritten and printed receipt photos, a real Google Drive upload/download and interrupted-upload retry, two independent signed-in accounts, a complete bill-review/final-confirmation cycle, and Base44 import plus restore/reconciliation. Do not treat local SQL regression tests or browser screen inspection as substitutes for those live integration checks.
+
