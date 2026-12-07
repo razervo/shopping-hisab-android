@@ -45,6 +45,16 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 5ab302219d43e0312e9d6fce7863c58f
+      - name: Sync Google OAuth client secret to native Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 5ab302219d43e0312e9d6fce7863c58f
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -eu
+          test -n "$GOOGLE_CLIENT_SECRET" || { echo "Missing GitHub Actions secret GOOGLE_CLIENT_SECRET"; exit 1; }
+          printf '%s' "$GOOGLE_CLIENT_SECRET" | npx wrangler secret put GOOGLE_CLIENT_SECRET --config wrangler.native.jsonc
+
       - name: Deploy only the native Worker
         run: npx wrangler deploy
         env:
