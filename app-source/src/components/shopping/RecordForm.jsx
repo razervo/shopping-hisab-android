@@ -177,14 +177,17 @@ export function RecordForm({
       if (match) {
         return { ...emptyItem(), name: match[1].trim(), qty: Number(match[2]) || 1, unit: normalizeShoppingUnit(match[3] || "pcs") || "pcs" };
       }
-      return { ...emptyItem(), name: trimmed };
+      // Not a "name qty unit" cell — signal that this comma line is not the new format.
+      return null;
     };
     const parsed = String(bulkText || "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean).flatMap((line) => {
       // Comma-separated items like "rice 1 kg, dal 2 kg, oil 1 L" — parse each cell as "name qty unit".
+      // Only treat as new format when EVERY cell parses as "name qty unit"; otherwise fall back to
+      // legacy column parsing (tab/pipe/comma columns like "Milk,2,L,60").
       if (line.includes(",")) {
         const cells = line.split(",").map((cell) => cell.trim()).filter(Boolean);
         const perCell = cells.map(parseCell);
-        if (perCell.length > 0 && perCell.every((item) => item && /^\d/.test(String(item.qty || "")))) {
+        if (perCell.length > 0 && perCell.every((item) => item !== null)) {
           return perCell.filter(Boolean);
         }
       }
