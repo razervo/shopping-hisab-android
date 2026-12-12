@@ -168,30 +168,47 @@ export function RecordForm({
     }
   };
   const addBulkItems = () => {
-    const parsed = String(bulkText || "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+    const unitPattern = "kg|g|ml|l|litre|litres|liter|liters|ltr|pcs?|pieces?|pkt|packets?|dozen|boxes?|bottles?|cans?|bags?";
+    const nameQtyUnit = new RegExp(`^(.*?)\\s+(\\d+(?:\\.\\d+)?)\\s*(${unitPattern})?$`, "i");
+    const parseCell = (cell) => {
+      const trimmed = String(cell || "").trim();
+      if (!trimmed) return null;
+      const match = nameQtyUnit.exec(trimmed);
+      if (match) {
+        return { ...emptyItem(), name: match[1].trim(), qty: Number(match[2]) || 1, unit: normalizeShoppingUnit(match[3] || "pcs") || "pcs" };
+      }
+      // Not a "name qty unit" cell — signal that this comma line is not the new format.
+      return null;
+    };
+    const parsed = String(bulkText || "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean).flatMap((line) => {
+      // Comma-separated items like "rice 1 kg, dal 2 kg, oil 1 L" — parse each cell as "name qty unit".
+      // Only treat as new format when EVERY cell parses as "name qty unit"; otherwise fall back to
+      // legacy column parsing (tab/pipe/comma columns like "Milk,2,L,60").
+      if (line.includes(",")) {
+        const cells = line.split(",").map((cell) => cell.trim()).filter(Boolean);
+        const perCell = cells.map(parseCell);
+        if (perCell.length > 0 && perCell.every((item) => item !== null)) {
+          return perCell.filter(Boolean);
+        }
+      }
       const cells = line.includes("\t") ? line.split("\t") : line.includes("|") ? line.split("|") : line.includes(",") ? line.split(",") : null;
       if (cells && cells.length > 1) {
         const [rawName, rawQty, rawUnit, rawPrice] = cells.map((cell) => String(cell || "").trim());
         const quantity = Number(rawQty);
-        return {
+        return [{
           ...emptyItem(),
           name: rawName,
           qty: Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
           unit: normalizeShoppingUnit(rawUnit || "pcs") || "pcs",
           price: rawPrice && Number(rawPrice) > 0 ? rawPrice : "",
-        };
+        }];
       }
-      const match = /^(.*?)\s+(\d+(?:\.\d+)?)\s*(kg|g|ml|l|litre|litres|liter|liters|ltr|pcs?|pieces?|pkt|packets?|dozen|boxes?|bottles?|cans?|bags?)?$/i.exec(line);
+      const match = nameQtyUnit.exec(line);
       if (match) {
-        return {
-          ...emptyItem(),
-          name: match[1].trim(),
-          qty: Number(match[2]) || 1,
-          unit: normalizeShoppingUnit(match[3] || "pcs") || "pcs",
-        };
+        return [{ ...emptyItem(), name: match[1].trim(), qty: Number(match[2]) || 1, unit: normalizeShoppingUnit(match[3] || "pcs") || "pcs" }];
       }
-      return { ...emptyItem(), name: line };
-    }).filter((item) => item.name);
+      return [{ ...emptyItem(), name: line }];
+    }).filter((item) => item && item.name);
     if (!parsed.length) {
       setBulkError("Add at least one item, one per line.");
       return;
@@ -647,6 +664,16 @@ export function RecordForm({
             onRemove={() => removeItem(item.id)}
           />
         ))}
+        {(() => {
+          const incompleteHere = items.filter((i) => String(i.name || "").trim() && !(Number(i.qty) > 0 && String(i.unit || "").trim() && (Number(i.price) > 0 || Number(i.estimatedPrice ?? i.estimated_price) > 0)));
+          if (incompleteHere.length === 0) return null;
+          const labels = incompleteHere.map((i) => String(i.name || "Unnamed item").trim()).slice(0, 5).join(", ");
+          return (
+            <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
+              {incompleteHere.length} item(s) missing required details: {labels}{incompleteHere.length > 5 ? " and more" : ""}. Fill in qty, unit and price before saving.
+            </p>
+          );
+        })()}
 
         <button
           type="button"

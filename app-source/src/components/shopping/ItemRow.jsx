@@ -24,6 +24,12 @@ export function ItemRow({ item, onChange, onRemove, canRemove, isEstimated = fal
   const customQty = !choices.some((q) => String(q) === qtyStr);
   const units = unit && !UNIT_OPTIONS.includes(unit) ? [unit, ...UNIT_OPTIONS] : UNIT_OPTIONS;
 
+  const hasName = String(item.name || "").trim().length > 0;
+  const hasQty = Number(item.qty) > 0;
+  const hasUnit = String(item.unit || "").trim().length > 0;
+  const hasPrice = isEstimated ? Boolean(item.estimatedPrice || item.price) : Number(item.price) > 0;
+  const incomplete = !(hasName && hasQty && hasUnit && hasPrice);
+
   const askMarketRate = async () => {
     if (!unit || !String(item.name).trim() || asking) return;
     setAsking(true);
@@ -50,14 +56,19 @@ export function ItemRow({ item, onChange, onRemove, canRemove, isEstimated = fal
           placeholder="Item name (e.g. Rice)"
           className="h-11 flex-1 border-0 bg-white text-[15px] font-semibold shadow-none"
         />
+        {hasName && incomplete ? (
+          <span className="shrink-0 inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900" title="Missing required details (name, qty, unit, price)">
+            Incomplete
+          </span>
+        ) : null}
         <button
           type="button"
           onClick={onRemove}
           disabled={!canRemove}
           aria-label="Remove item"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white hover:text-destructive disabled:opacity-30"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white hover:text-destructive disabled:opacity-30 min-h-[44px] min-w-[44px]"
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 className="h-5 w-5" />
         </button>
       </div>
 
@@ -65,7 +76,7 @@ export function ItemRow({ item, onChange, onRemove, canRemove, isEstimated = fal
         <div>
           <span className="micro mb-1 block text-muted-foreground">Product type</span>
           <Select value={item.productType || "unsure"} onValueChange={(v) => onChange({ productType: v, brand: v === "loose" || v === "unsure" ? "" : item.brand || "" })}>
-            <SelectTrigger className="h-10 border-0 bg-white text-[13px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-11 border-0 bg-white text-[13px] min-h-[44px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="branded">Branded</SelectItem>
               <SelectItem value="local">Local / regional brand</SelectItem>
@@ -88,7 +99,7 @@ export function ItemRow({ item, onChange, onRemove, canRemove, isEstimated = fal
             value={customQty ? "custom" : qtyStr}
             onValueChange={(v) => onChange({ qty: v === "custom" ? "" : v })}
           >
-            <SelectTrigger className="h-10 border-0 bg-white text-[14px]">
+            <SelectTrigger className="h-11 border-0 bg-white text-[14px] min-h-[44px]">
               <SelectValue placeholder="Select" />
             </SelectTrigger>
             <SelectContent>
@@ -109,7 +120,7 @@ export function ItemRow({ item, onChange, onRemove, canRemove, isEstimated = fal
               value={item.qty}
               onChange={(e) => onChange({ qty: e.target.value })}
               placeholder="0"
-              className="mt-2 h-10 border-0 bg-white text-[14px]"
+              className="mt-2 h-11 border-0 bg-white text-[14px] min-h-[44px]"
             />
           ) : null}
         </div>
@@ -122,7 +133,7 @@ export function ItemRow({ item, onChange, onRemove, canRemove, isEstimated = fal
               setMarket(null);
             }}
           >
-            <SelectTrigger className="h-10 border-0 bg-white text-[14px]">
+            <SelectTrigger className="h-11 border-0 bg-white text-[14px] min-h-[44px]">
               <SelectValue placeholder="Select" />
             </SelectTrigger>
             <SelectContent>
@@ -139,7 +150,7 @@ export function ItemRow({ item, onChange, onRemove, canRemove, isEstimated = fal
       {unit === "pkt" ? (
         <div className="mt-2">
           <span className="micro mb-1 block text-muted-foreground">Packet size (optional)</span>
-          <Input value={item.packSize || ""} onChange={(e) => onChange({ packSize: e.target.value })} placeholder="e.g. 500 g, 1 kg, 200 ml" className="h-10 border-0 bg-white text-[14px]" />
+          <Input value={item.packSize || ""} onChange={(e) => onChange({ packSize: e.target.value })} placeholder="e.g. 500 g, 1 kg, 200 ml" className="h-11 border-0 bg-white text-[14px] min-h-[44px]" />
         </div>
       ) : null}
       <div className="mt-2">
@@ -156,7 +167,7 @@ export function ItemRow({ item, onChange, onRemove, canRemove, isEstimated = fal
             type="button"
             onClick={askMarketRate}
             disabled={asking || !unit || !String(item.name).trim()}
-            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold text-primary transition-colors hover:bg-accent disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-1 min-h-[44px] text-[11px] font-bold text-primary transition-colors hover:bg-accent disabled:opacity-40"
           >
             {asking ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -175,7 +186,7 @@ export function ItemRow({ item, onChange, onRemove, canRemove, isEstimated = fal
           onChange={(e) => onChange({ price: e.target.value })}
           placeholder={isEstimated ? "Enter actual shop rate" : "Enter price for one unit"}
           aria-label={isEstimated ? `Actual shop rate per 1 ${unit || "unit"}` : `Price per 1 ${unit || "unit"}`}
-          className="h-10 border-0 bg-white text-[14px]"
+          className="h-11 border-0 bg-white text-[14px] min-h-[44px]"
         />
         {isEstimated ? (
           <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
@@ -185,7 +196,7 @@ export function ItemRow({ item, onChange, onRemove, canRemove, isEstimated = fal
             <button
               type="button"
               onClick={onConfirmActual}
-              className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-amber-900 shadow-sm"
+              className="shrink-0 rounded-full bg-white px-3 py-2 min-h-[44px] text-[11px] font-bold text-amber-900 shadow-sm"
             >
               Confirm rate
             </button>
@@ -200,7 +211,7 @@ export function ItemRow({ item, onChange, onRemove, canRemove, isEstimated = fal
                 href={`https://www.google.com/search?tbm=shop&q=${encodeURIComponent([item.name, item.brand, item.packSize].filter(Boolean).join(" "))}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-white px-3 py-1.5 text-[11px] font-bold text-primary"
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-white px-3 py-2 min-h-[44px] text-[11px] font-bold text-primary"
               >
                 <Search className="h-3 w-3" /> Search product online
               </a>
