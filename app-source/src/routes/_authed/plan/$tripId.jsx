@@ -10,6 +10,7 @@ import { SHOPPING_CATEGORIES, groupShoppingItems, inferShoppingCategory, filterS
 import { PriceComparisonPanel } from "@/components/shopping/PriceComparisonPanel";
 import { StyledConfirmModal } from "@/components/ui/styled-confirm-modal";
 import { useStyledConfirm } from "@/components/ui/use-styled-confirm";
+import { exportRecordsCSV } from "@/lib/export";
 import { inr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +33,17 @@ const normalizeEstimatePriceSource = (source) => {
   const value = String(source || "").trim().toLowerCase();
   return value === "remembered" ? "prior" : value || "ai";
 };
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: "include",
+    ...options,
+    headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
+  return data;
+}
 
 function SessionDetailPage() {
   const navigate = useNavigate();
@@ -59,6 +71,16 @@ function SessionDetailPage() {
   const [estimateWarnings, setEstimateWarnings] = useState([]);
   const [aiEstimateSaving, setAiEstimateSaving] = useState(false);
   const [estimateSaving, setEstimateSaving] = useState(false);
+
+  // Trip completion state
+  const [confirmationTotal, setConfirmationTotal] = useState("");
+  const [confirmationSaving, setConfirmationSaving] = useState(false);
+  const [adjustFinalTotal, setAdjustFinalTotal] = useState(false);
+  const [pendingTotalDifference, setPendingTotalDifference] = useState(null);
+
+  // Completion locks to prevent duplicate submissions
+  const confirmationLockRef = useRef(false);
+  const confirmationRequestKeyRef = useRef(null);
 
   // Draft state
   const [draftItems, setDraftItems] = useState([]);
@@ -112,6 +134,52 @@ function SessionDetailPage() {
   useEffect(() => {
     loadSession();
   }, [loadSession]);
+
+  // Trip completion handlers
+  const confirmSession = async (event = null) => {
+    if (event) event.preventDefault();
+    const rupees = Number(confirmationTotal);
+    if (!Number.isFinite(rupees) || rupees < 0 || !Number.isSafeInteger(Math.round(rupees * 100))) {
+      return toast.error("Enter a valid final expense amount.");
+    }
+    if (Number(session?.bills_amount_pending || 0) > 0) {
+      return toast.error("Resolve every bill with a pending amount before completing this trip.");
+    }
+    if (Math.round(rupees * 100) <= 0) {
+      return toast.error("A shopping trip cannot be completed with ₹0.00. Enter the actual paid amount or review your bills.");
+    }
+    const calculatedRupees = Number(session?.actual_total_paise || 0) / 100;
+    if (Math.round(rupees * 100) !== Math.round(calculatedRupees * 100)) {
+      setPendingTotalDifference({ rupees, calculatedRupees, difference: rupees - calculatedRupees });
+      return;
+    }
+    return finishSession(rupees);
+  };
+
+  const finishSession = async (rupees) => {
+    setPendingTotalDifference(null);
+    if (confirmationLockRef.current) return;
+    confirmationLockRef.current = true;
+    setConfirmationSaving(true);
+    try {
+      const result = await api(`/api/shopping/sessions/${tripId}/confirm`, {
+        method: "POST",
+        headers: { "Idempotency-Key": confirmationRequestKeyRef.current || (confirmationRequestKeyRef.current = crypto.randomUUID()) },
+        body: JSON.stringify({ confirmed_total_paise: Math.round(rupees * 100) }),
+      });
+      if (!await loadSession()) {
+        toast.warning(`Shopping trip completed (confirmation v${result.revision_number}), but the trip did not refresh. Retry the same total to safely recover it.`);
+        return;
+      }
+      confirmationRequestKeyRef.current = null;
+      toast.success(`Shopping trip completed. Confirmation v${result.revision_number} saved.`);
+    } catch (cause) {
+      toast.error(cause.message || "Could not complete this session.");
+    } finally {
+      confirmationLockRef.current = false;
+      setConfirmationSaving(false);
+    }
+  };
 
   // ... rest of the component logic would go here
   // This is a placeholder - the full implementation is very large
@@ -286,6 +354,129 @@ function SessionDetailPage() {
             onLoad={loadSession}
           />
         )}
+        {session && session.status !== "completed" && (
+          <section className="mt-6 space-y-4 animate-fade-in">
+            <div className="card-unified p-4">
+              <h2 className="text-lg font-extrabold text-text-primary mb-3">Complete Trip</h2>
+              <form onSubmit={confirmSession} className="space-y-3">
+                <p className="text-sm text-text-tertiary">
+                  Check each bill above, then confirm the total you paid. Unpurchased planned items will remain visible.
+                </p>
+                <div className="grid grid-cols-2 gap-2 text-[11.5px]">
+                  <div className="rounded-xl bg-secondary/50 p-3">
+                    <p className="text-muted-foreground text-[10px] font-semibold">Bills counted</p>
+                    <p className="mt-1 text-[15px] font-extrabold">
+                      {(bills || []).filter((b) => Number(b.included_in_actual) === 1 && !["duplicate", "void"].includes(b.bill_status)).length}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-secondary/50 p-3">
+                    <p className="text-muted-foreground text-[10px] font-semibold">Items still pending</p>
+                    <p className="mt-1 text-[15px] font-extrabold">
+                      {items.filter((i) => Number(i.remaining_quantity ?? i.planned_quantity) > 0).length}
+                    </p>
+                  </div>
+                </div>
+                {bills.some((b) => !["verified", "duplicate", "void"].includes(b.bill_status)) && (
+                  <p className="rounded-xl bg-secondary/60 px-3 py-2.5 text-[11.5px] font-semibold text-foreground">
+                    Review {(bills || []).filter((b) => !["verified", "duplicate", "void"].includes(b.bill_status)).length} bill(s) above. Mark each one Verified, Duplicate or Void before confirming the final expense.
+                  </p>
+                )}
+                {Number(session.bills_amount_pending || 0) > 0 && (
+                  <p className="rounded-xl bg-destructive/10 px-3 py-2.5 text-[11.5px] font-semibold text-destructive">
+                    {session.bills_amount_pending} bill amount(s) are unreadable or missing. Enter or correct those amounts before completing the trip.
+                  </p>
+                )}
+                {adjustFinalTotal && (
+                  <div className="space-y-2">
+                    <label htmlFor="confirmation-total" className="text-[10px] font-semibold text-text-tertiary">Confirm final expense</label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[12px] text-text-tertiary">₹</span>
+                      <input
+                        id="confirmation-total"
+                        type="text"
+                        value={confirmationTotal}
+                        onChange={(e) => setConfirmationTotal(e.target.value.replace(/[^0-9.]/g, ""))}
+                        placeholder="0.00"
+                        className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      />
+                    </div>
+                    <p className="text-[10px] text-text-tertiary">
+                      Bills calculate to {inr(session.actual_total_paise || 0)}. Confirm the total you actually paid.
+                    </p>
+                  </div>
+                )}
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setAdjustFinalTotal((v) => !v)}
+                    className="text-[11px] font-bold text-primary underline"
+                  >
+                    {adjustFinalTotal ? "Hide total adjustment" : "Adjust final total (optional)"}
+                  </button>
+                </div>
+                <button
+                  type="submit"
+                  disabled={confirmationSaving}
+                  className="w-full rounded-full bg-primary py-3 text-[13px] font-bold text-primary-foreground disabled:opacity-60"
+                >
+                  {confirmationSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {confirmationSaving ? "Completing…" : "Complete Trip"}
+                </button>
+              </form>
+            </div>
+          </section>
+        )}
+        {session && session.status === "completed" && (
+          <section className="mt-6 space-y-4 animate-fade-in">
+            <div className="card-unified p-4">
+              <h2 className="text-lg font-extrabold text-text-primary mb-3">Trip Completed</h2>
+              <div className="grid grid-cols-2 gap-2 text-[11.5px]">
+                <div className="rounded-xl bg-emerald-50 p-3">
+                  <p className="text-emerald-700 text-[10px] font-semibold">Final confirmed expense</p>
+                  <p className="mt-1 text-[15px] font-extrabold text-emerald-900">
+                    {inr(session.confirmed_actual_total_paise || session.actual_total_paise || 0)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-secondary/50 p-3">
+                  <p className="text-muted-foreground text-[10px] font-semibold">Estimated cost</p>
+                  <p className="mt-1 text-[15px] font-extrabold">
+                    {estimates[0] ? inr(estimates[0].total_paise) : "—"}
+                  </p>
+                </div>
+              </div>
+              <p className="text-[10px] text-text-tertiary">Your trip has been completed and saved.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    exportRecordsCSV(
+                      [session],
+                      `shopping-hisab-${session.shop_name || "trip"}-${session.shopping_date || session.date || "trip"}`
+                    );
+                  } catch {
+                    toast.error("Could not export trip CSV. Please try again.");
+                  }
+                }}
+                className="w-full rounded-full bg-primary py-3 text-[13px] font-bold text-primary-foreground"
+              >
+                Export CSV
+              </button>
+            </div>
+            {session.confirmed_actual_total_paise && (
+              <div className="mt-6">
+                <PriceComparisonPanel
+                  items={items.filter(i => i.item_status === "purchased").map(i => ({
+                    name: i.product_name,
+                    quantity: i.actual_quantity || i.planned_quantity || 1,
+                    unit: i.unit,
+                    paidPaise: Math.round((i.actual_price || i.estimated_price || 0) * 100),
+                  }))}
+                  paidTotalPaise={session.confirmed_actual_total_paise || session.actual_total_paise}
+                />
+              </div>
+            )}
+          </section>
+        )}
       </main>
 
       {/* Collision Modal */}
@@ -318,6 +509,33 @@ function SessionDetailPage() {
           }}
         />
       )}
+
+      {/* Pending Total Difference Modal */}
+      {Boolean(pendingTotalDifference) && (
+        <StyledConfirmModal
+          open
+          title="Confirm final expense difference"
+          description={pendingTotalDifference ? `Your confirmed total is ₹${pendingTotalDifference.rupees.toFixed(2)}, but bills calculate to ₹${pendingTotalDifference.calculatedRupees.toFixed(2)} (₹${Math.abs(pendingTotalDifference.difference).toFixed(2)} ${pendingTotalDifference.difference > 0 ? "higher" : "lower"}). Save this difference in the final confirmation?` : ""}
+          confirmLabel="Confirm total"
+          onCancel={() => setPendingTotalDifference(null)}
+          onConfirm={() => finishSession(pendingTotalDifference?.rupees)}
+        />
+      )}
+
+      {/* Bottom floating completion button */}
+      {!session || session.status !== "completed" ? (
+        <div className="fixed inset-x-0 bottom-[84px] z-30 mx-auto max-w-md border-t border-border bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
+          <button
+            type="button"
+            onClick={() => confirmSession()}
+            disabled={confirmationSaving}
+            className="flex w-full items-center justify-center rounded-full bg-[#EA580C] px-4 py-3.5 text-sm font-extrabold text-white shadow-lg disabled:opacity-60"
+          >
+            {confirmationSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {confirmationSaving ? "Completing…" : "Complete Trip"}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
