@@ -1297,6 +1297,9 @@ function SessionDetailPage() {
           ))}
           <button type="button" onClick={startVoiceEntry} disabled={voiceListening} className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-full border border-border py-2.5 text-[12.5px] font-bold disabled:opacity-60">
             <Mic className="h-4 w-4" /> {voiceListening ? "Listening…" : "Add items by voice"}
+            {voiceListening ? (
+              <span className="shrink-0 h-2 w-2 rounded-full bg-red-500 animate-pulse" aria-hidden="true" />
+            ) : null}
           </button>
           <button type="button" onClick={addRow} className="flex w-full items-center justify-center gap-1.5 rounded-full border border-dashed border-border py-2.5 text-[12.5px] font-bold">
             <Plus className="h-4 w-4" /> Add another item
